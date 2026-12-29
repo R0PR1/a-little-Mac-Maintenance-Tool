@@ -14,7 +14,7 @@ setup() {
     ln -s "$MM_BIN" "$BATS_TEST_TMPDIR/bindir/mm"
     run "$BATS_TEST_TMPDIR/bindir/mm" version
     [ "$status" -eq 0 ]
-    [[ "$output" == "mm 0.1.0" ]]
+    [[ "$output" == "mm $MM_TEST_VERSION" ]]
 }
 
 @test "a copy of bin/mm without libraries explains how to reinstall" {
@@ -39,7 +39,7 @@ setup() {
     [[ ! -L "$MM_BIN_DIR/mm" ]]
     run "$MM_BIN_DIR/mm" version
     [ "$status" -eq 0 ]
-    [[ "$output" == "mm 0.1.0" ]]
+    [[ "$output" == "mm $MM_TEST_VERSION" ]]
 }
 
 @test "install.sh replaces a previously copied bin/mm in PATH" {
@@ -51,7 +51,7 @@ setup() {
     [ "$status" -eq 0 ]
     run "$MM_BIN_DIR/mm" version
     [ "$status" -eq 0 ]
-    [[ "$output" == "mm 0.1.0" ]]
+    [[ "$output" == "mm $MM_TEST_VERSION" ]]
 }
 
 @test "link install points at the checkout" {

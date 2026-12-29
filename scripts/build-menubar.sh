@@ -8,6 +8,7 @@ APP_DIR="$ROOT_DIR/macos/build/MmExtra.app"
 MACOS_DIR="$APP_DIR/Contents/MacOS"
 BIN="$MACOS_DIR/mm-extra"
 PLIST="$APP_DIR/Contents/Info.plist"
+VERSION="$(tr -d '[:space:]' < "$ROOT_DIR/VERSION")"
 
 if [[ "$(uname -s)" != 'Darwin' ]]; then
     printf 'mm menubar: build is macOS only (needs AppKit).\n' >&2
@@ -28,7 +29,7 @@ done
 
 mkdir -p "$MACOS_DIR" "$APP_DIR/Contents/Resources"
 
-cat > "$PLIST" <<'EOF'
+cat > "$PLIST" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -49,9 +50,9 @@ cat > "$PLIST" <<'EOF'
   <key>CFBundleExecutable</key>
   <string>mm-extra</string>
   <key>CFBundleVersion</key>
-  <string>0.1.0</string>
+  <string>$VERSION</string>
   <key>CFBundleShortVersionString</key>
-  <string>0.1.0</string>
+  <string>$VERSION</string>
   <key>LSMinimumSystemVersion</key>
   <string>13.0</string>
   <key>LSUIElement</key>

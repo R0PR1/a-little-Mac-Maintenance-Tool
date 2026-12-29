@@ -110,3 +110,9 @@ setup() {
     [[ "$output" == *"warn Homebrew"* ]]
     [[ "$output" == *"warn FileVault"* ]]
 }
+
+@test "the built menu extra carries the version from VERSION" {
+    plist="$BATS_TEST_DIRNAME/../macos/build/MmExtra.app/Contents/Info.plist"
+    [[ -f "$plist" ]] || skip 'menu extra not built'
+    [ "$(grep -c "<string>$MM_TEST_VERSION</string>" "$plist")" -eq 2 ]
+}

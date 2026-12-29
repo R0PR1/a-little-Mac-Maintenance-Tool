@@ -51,7 +51,7 @@ brew tap r0pr1/mm https://github.com/R0PR1/a-little-Mac-Maintenance-Tool
 brew install r0pr1/mm/mm
 ```
 
-The formula is **head-only** until a `v0.1.0` tag exists, so this builds from `main`. Then:
+The formula is **head-only** until a `v0.2.0` tag exists, so this builds from `main`. Then:
 
 ```bash
 mm schedule enable daily
@@ -89,7 +89,7 @@ Uninstall a source install with `make uninstall`. Configuration (`~/.config/mm/`
 ## The dashboard
 
 ```text
-MM 0.1.0
+MM 0.2.0
 MacBook Pro · macOS 15.6 · arm64
 
 AUTOMATION
