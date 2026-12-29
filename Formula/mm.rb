@@ -6,8 +6,8 @@
 #   brew tap r0pr1/mm https://github.com/R0PR1/a-little-Mac-Maintenance-Tool
 #   brew install r0pr1/mm/mm
 #
-# Head-only until a git tag exists. After tagging v0.1.0 on main:
-#   curl -L https://github.com/R0PR1/a-little-Mac-Maintenance-Tool/archive/refs/tags/v0.1.0.tar.gz | shasum -a 256
+# Head-only until a git tag exists. After tagging v0.2.0 on main:
+#   curl -L https://github.com/R0PR1/a-little-Mac-Maintenance-Tool/archive/refs/tags/v0.2.0.tar.gz | shasum -a 256
 # then add url/sha256 above `head`.
 
 class Mm < Formula

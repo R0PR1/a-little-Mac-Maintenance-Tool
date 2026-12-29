@@ -9,16 +9,16 @@ setup() {
 @test "version prints semantic version" {
     run "$MM_BIN" version
     [ "$status" -eq 0 ]
-    [[ "$output" == "mm 0.1.0" ]]
+    [[ "$output" == "mm $MM_TEST_VERSION" ]]
 }
 
 @test "version mentions cached remote update without networking" {
     mkdir -p "$HOME/Library/Caches/mm"
-    printf 'version=0.2.0\nchecked_at=1\n' > "$HOME/Library/Caches/mm/remote-version"
+    printf 'version=99.0.0\nchecked_at=1\n' > "$HOME/Library/Caches/mm/remote-version"
     run "$MM_BIN" version
     [ "$status" -eq 0 ]
-    [[ "$output" == *"mm 0.1.0"* ]]
-    [[ "$output" == *"update available: 0.2.0"* ]]
+    [[ "$output" == *"mm $MM_TEST_VERSION"* ]]
+    [[ "$output" == *"update available: 99.0.0"* ]]
 }
 
 @test "unknown command returns usage error" {
@@ -37,6 +37,6 @@ setup() {
     touch "$MM_MOCK_LOADED_DIR/io.mm.daily"
     run "$MM_BIN"
     [ "$status" -eq 0 ]
-    [[ "$output" == *"MM 0.1.0"* ]]
+    [[ "$output" == *"MM $MM_TEST_VERSION"* ]]
     [[ "$output" == *"STATUS"* ]]
 }

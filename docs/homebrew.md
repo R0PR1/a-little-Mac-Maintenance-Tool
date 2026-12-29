@@ -25,15 +25,15 @@ mm menubar disable && mm menubar enable
 Do **not** tag from a feature branch. After this formula has merged to `main`:
 
 ```bash
-git tag v0.1.0
-git push origin v0.1.0
-curl -sL https://github.com/R0PR1/a-little-Mac-Maintenance-Tool/archive/refs/tags/v0.1.0.tar.gz | shasum -a 256
+git tag v0.2.0
+git push origin v0.2.0
+curl -sL https://github.com/R0PR1/a-little-Mac-Maintenance-Tool/archive/refs/tags/v0.2.0.tar.gz | shasum -a 256
 ```
 
 Put that checksum in `Formula/mm.rb` (and the copy in `packaging/homebrew/mm.rb`):
 
 ```ruby
-url "https://github.com/R0PR1/a-little-Mac-Maintenance-Tool/archive/refs/tags/v0.1.0.tar.gz"
+url "https://github.com/R0PR1/a-little-Mac-Maintenance-Tool/archive/refs/tags/v0.2.0.tar.gz"
 sha256 "<checksum>"
 head "https://github.com/R0PR1/a-little-Mac-Maintenance-Tool.git", branch: "main"
 ```

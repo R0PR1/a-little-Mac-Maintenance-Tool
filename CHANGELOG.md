@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 - New menu bar panel and single window, in English and French, with the item kept next to Control Center (`menubar_right`)
 - `mm agents` and `mm agents update` for Claude Code, Codex, Gemini CLI, Cursor Agent, Antigravity, Hermes and Ollama; weekly updates are opt-in (`weekly_agents`)
@@ -11,8 +11,7 @@
 - Fixed: memory pressure and macOS update policy always showed as unavailable
 - Fixed: a failed `brew update` or `brew upgrade` exited 0, and two jobs could run at once
 - Fixed: `mm version` could never announce a newer version, and `mm status` could trigger `brew update`
-
-- Menu UX: amber **Needs attention** lines, automation summary, native windows for dashboard / docs / parameters / job output (no Terminal or browser)
+- Menu UX: amber **Needs attention** lines, automation summary, dashboard, settings, guide and job output inside the app (no Terminal or browser)
 - **How mm works** opens the bundled guide in an in-app WebKit window
 - Status JSON includes a `settings` block for the menu extra
 - Follow symlinks and install a real launcher so `~/.local/bin/mm` finds `lib/mm`

@@ -78,7 +78,7 @@ Expected modules:
 Display concise sections:
 
 ```text
-MM 0.1.0
+MM 0.2.0
 MacBook Pro · macOS 26.x · arm64
 
 AUTOMATION
@@ -315,7 +315,7 @@ Use SemVer.
 Git tag:
 
 ```text
-v0.1.0
+v0.2.0
 ```
 
 Release should produce source archive and SHA256 checksum.

@@ -99,6 +99,6 @@ assert d["homebrew"]["casks_outdated"]==1
 @test "human status is unchanged without --json" {
     run "$MM_BIN" status
     [ "$status" -eq 0 ]
-    [[ "$output" == *"MM 0.1.0"* ]]
+    [[ "$output" == *"MM $MM_TEST_VERSION"* ]]
     [[ "$output" != *'"overall"'* ]]
 }

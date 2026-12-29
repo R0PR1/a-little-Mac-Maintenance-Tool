@@ -8,6 +8,8 @@ mm_test_setup() {
 
     export MM_BIN="$BATS_TEST_DIRNAME/../bin/mm"
     export MM_BIN_PATH="$MM_BIN"
+    MM_TEST_VERSION="$(cat "$BATS_TEST_DIRNAME/../VERSION")"
+    export MM_TEST_VERSION
     export MM_FIREWALL_BIN="$BATS_TEST_DIRNAME/fixtures/bin/socketfilterfw"
     export MM_MOCK_LOG="$BATS_TEST_TMPDIR/mock.log"
     export MM_MOCK_LOADED_DIR="$BATS_TEST_TMPDIR/launchctl-loaded"
