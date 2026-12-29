@@ -51,7 +51,7 @@ brew tap r0pr1/mm https://github.com/R0PR1/a-little-Mac-Maintenance-Tool
 brew install r0pr1/mm/mm
 ```
 
-The formula is **head-only** until a `v0.2.0` tag exists, so this builds from `main`. Then:
+This installs the latest release. Add `--HEAD` to build from `main` instead. Then:
 
 ```bash
 mm schedule enable daily
