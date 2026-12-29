@@ -41,8 +41,8 @@ case "$cmd" in
         fi
         printf 'Already up to date.\n'
         ;;
-    describe)
-        printf 'v0.1.0\n'
+    show)
+        printf '9.9.9\n'
         ;;
     *)
         exit 0
@@ -84,4 +84,13 @@ EOF
     run "$MM_BIN" self-update
     [ "$status" -eq 2 ]
     [[ "$output" == *"Standalone"* ]]
+}
+
+@test "the daily job caches the upstream version for mm version" {
+    export MM_MOCK_BREW_HAS_MM=0
+    export MM_AGENTS_PATH="$BATS_TEST_TMPDIR/none"
+    run "$MM_BIN" internal daily
+    [ "$status" -eq 0 ]
+    run "$MM_BIN" version
+    [[ "$output" == *"update available: 9.9.9"* ]]
 }

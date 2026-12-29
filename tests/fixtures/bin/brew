@@ -2,6 +2,9 @@
 if [[ -n "${MM_MOCK_LOG:-}" ]]; then
     printf 'brew %s\n' "$*" >> "$MM_MOCK_LOG"
 fi
+if [[ "${1:-}" == 'outdated' && -z "${HOMEBREW_NO_AUTO_UPDATE:-}" && -n "${MM_MOCK_LOG:-}" ]]; then
+    printf 'AUTO-UPDATE\n' >> "$MM_MOCK_LOG"
+fi
 cmd="${1:-}"
 shift || true
 case "$cmd" in
@@ -9,6 +12,7 @@ case "$cmd" in
         printf '%s\n' "${MM_MOCK_BREW_PREFIX:-/opt/homebrew}"
         ;;
     update)
+        [[ "${MM_MOCK_BREW_UPDATE_FAIL:-0}" != '1' ]] || exit 1
         printf 'Updated Homebrew.\n'
         ;;
     outdated)
@@ -34,6 +38,33 @@ case "$cmd" in
             exit 1
         fi
         printf 'brew upgrade %s\n' "$*"
+        ;;
+    info)
+        # Trimmed from real `brew info` output.
+        if [[ "${1:-}" == '--cask' ]]; then
+            cat <<'EOF'
+==> claude-code@latest (Claude Code): 2.1.358 (Cask)
+Terminal-based AI coding assistant
+==> Installed Versions
+claude-code@latest 2.1.300 (339.7MB)
+
+==> cursor-cli (Cursor CLI): 2026.12.23-045d656 (Cask)
+Command-line agent for Cursor
+EOF
+        else
+            cat <<'EOF'
+==> gemini-cli: stable 0.74.0 (bottled) (Formula)
+Interact with Google Gemini AI models from the command-line
+Disabled because it is not supported upstream. It was disabled on 2026-12-18.
+Replacement:
+  brew install --cask antigravity-cli
+==> Dependencies
+Required (1): node
+
+==> ollama: stable 0.40.26 (bottled), HEAD (Formula)
+Create, run, and share large language models (LLMs)
+EOF
+        fi
         ;;
     cleanup)
         printf 'brew cleanup\n'

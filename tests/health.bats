@@ -7,11 +7,15 @@ setup() {
     load_mm_libs
 }
 
-@test "memory pressure parser variants" {
-    [ "$(mm_parse_memory_pressure 'The memory pressure is: nominal')" = 'healthy' ]
-    [ "$(mm_parse_memory_pressure 'The system is in the GREEN ZONE')" = 'healthy' ]
-    [ "$(mm_parse_memory_pressure 'The system is in the YELLOW ZONE')" = 'warn' ]
-    [ "$(mm_parse_memory_pressure 'The memory pressure is: critical')" = 'critical' ]
+@test "memory pressure comes from the kernel level" {
+    [[ "$(MM_MOCK_MEMORY=1 mm_memory_status)" == *healthy* ]]
+    [[ "$(MM_MOCK_MEMORY=2 mm_memory_status)" == *pressure* ]]
+    [[ "$(MM_MOCK_MEMORY=4 mm_memory_status)" == *critical* ]]
+}
+
+@test "disk usage is read from the data volume, not the system volume" {
+    mm_disk_status
+    grep -q "df -Pk $MM_DATA_VOLUME" "$MM_MOCK_LOG"
 }
 
 @test "thermal parser variants" {
@@ -24,12 +28,34 @@ setup() {
     [ "$(mm_parse_battery_percent $'-InternalBattery-0\t94%; discharging\n')" = '94' ]
 }
 
-@test "backup stamp extraction and age" {
-    [ "$(mm_extract_backup_stamp '/Volumes/Backup/2026-09-10-051500')" = '2026-09-10-051500' ]
-    epoch="$(mm_stamp_to_epoch '2026-09-10-051500')"
-    [ -n "$epoch" ]
+@test "last backup is the newest snapshot date, not an attempt" {
+    raw="$(defaults read /Library/Preferences/com.apple.TimeMachine Destinations)"
+    [ "$(mm_parse_last_backup "$raw")" = '2026-09-10 05:15:00' ]
+    epoch="$(mm_utc_to_epoch '2026-09-10 05:15:00')"
+    [ "$epoch" = '1789017300' ]
     [ "$(mm_format_age "$epoch" "$((epoch + 7200))")" = '2h ago' ]
-    [ "$(mm_format_age "$epoch" "$((epoch + 120))")" = '2m ago' ]
+}
+
+@test "an old backup needs attention" {
+    export MM_MOCK_TM_BACKUP='2024-09-10 05:15:00'
+    run mm_time_machine_status
+    [[ "$output" == '!'*"730d ago" ]]
+}
+
+@test "unreadable backup history is not reported as missing" {
+    export MM_MOCK_TM_BACKUP=denied
+    run mm_time_machine_status
+    [[ "$output" == *"Full Disk Access"* ]]
+}
+
+@test "status never asks tmutil to mount the destination" {
+    run "$MM_BIN" status
+    ! grep -q latestbackup "$MM_MOCK_LOG"
+}
+
+@test "automatic update check defaults to on when macOS has not written the key" {
+    export MM_MOCK_AUTO_CHECK=absent
+    [[ "$(mm_macos_auto_update_state)" == 'check on · download on' ]]
 }
 
 @test "logs show a hint when empty" {

@@ -55,7 +55,7 @@ setup() {
     load_mm_libs
     # shellcheck source=/dev/null
     source "$BATS_TEST_DIRNAME/../lib/mm/menubar.sh"
-    run mm_menubar_user_path
+    run mm_user_path
     [ "$status" -eq 0 ]
     [[ "$output" == "$HOME/.local/bin:"* ]]
     [[ "$output" == *"/opt/homebrew/bin"* ]]
@@ -78,54 +78,6 @@ setup() {
     grep -A1 '<key>MM_BIN</key>' "$plist" | grep -q 'mm'
 }
 
-@test "menu extra discards update stdout to avoid pipe deadlock" {
-    src="$BATS_TEST_DIRNAME/../macos/MmExtra.swift"
-    grep -q 'captureOutput: false' "$src"
-    grep -q 'FileHandle.nullDevice' "$src"
-    grep -q 'localRunning' "$src"
-}
-
-@test "menu extra refreshes status from cache without capturing stdout" {
-    src="$BATS_TEST_DIRNAME/../macos/MmExtra.swift"
-    grep -q 'captureOutput: false' "$src"
-    grep -q 'statusInFlight' "$src"
-    grep -q 'if let cached = loadCached()' "$src"
-    grep -q 'struct Disk: Decodable' "$src"
-    grep -q 'menuDetail' "$src"
-}
-
-@test "menu extra shows Needs attention issues from snapshot" {
-    src="$BATS_TEST_DIRNAME/../macos/MmExtra.swift"
-    grep -q 'Needs attention' "$src"
-    grep -q 'menuLine' "$src"
-    grep -q 'struct Issue' "$src"
-    grep -q 'casksOutdated' "$src"
-}
-
-@test "menu extra has Parameters and How mm works" {
-    src="$BATS_TEST_DIRNAME/../macos/MmExtra.swift"
-    grep -q 'Parameters' "$src"
-    grep -q 'openSettings' "$src"
-    grep -q 'How mm works' "$src"
-    grep -q 'openGuide' "$src"
-    grep -q 'MM_ROOT' "$src"
-    grep -q 'MmWindows' "$src"
-    grep -q 'runJobInConsole' "$src"
-    ! grep -q 'runInTerminal' "$src"
-}
-
-@test "native windows module provides guide dashboard settings console" {
-    src="$BATS_TEST_DIRNAME/../macos/MmWindows.swift"
-    [[ -f "$src" ]]
-    grep -q 'MmGuideController' "$src"
-    grep -q 'MmDashboardController' "$src"
-    grep -q 'MmSettingsController' "$src"
-    grep -q 'MmConsoleController' "$src"
-    grep -q 'WKWebView' "$src"
-    grep -q 'isReleasedWhenClosed = false' "$src"
-    grep -q 'orderFrontRegardless' "$src"
-}
-
 @test "menubar plist sets MM_ROOT for docs" {
     load_mm_libs
     # shellcheck source=/dev/null
@@ -144,8 +96,17 @@ setup() {
     grep -qi 'launchd' "$BATS_TEST_DIRNAME/../docs/user-guide.md"
 }
 
-@test "status --json writes cache before printing" {
-    src="$BATS_TEST_DIRNAME/../lib/mm/json.sh"
-    grep -q 'printf .*%s.* > "$MM_STATUS_CACHE"' "$src"
-    ! grep -q '| tee "$MM_STATUS_CACHE"' "$src"
+@test "the built menu extra decodes the real status JSON" {
+    extra="$BATS_TEST_DIRNAME/../macos/build/MmExtra.app/Contents/MacOS/mm-extra"
+    [[ -x "$extra" ]] || skip 'menu extra not built'
+    export MM_MOCK_FILEVAULT=off MM_MOCK_OUTDATED_FORMULAE=2 MM_MOCK_DISK_PCT=95
+    touch "$MM_MOCK_LOADED_DIR/io.mm.daily"
+    "$MM_BIN" status --json > "$BATS_TEST_TMPDIR/status.json" || true
+    run "$extra" --problems "$BATS_TEST_TMPDIR/status.json"
+    [ "$status" -eq 0 ]
+    # Most serious first, and Homebrew counted once.
+    [ "${lines[0]}" = 'error Disk' ]
+    [ "${#lines[@]}" -eq 3 ]
+    [[ "$output" == *"warn Homebrew"* ]]
+    [[ "$output" == *"warn FileVault"* ]]
 }

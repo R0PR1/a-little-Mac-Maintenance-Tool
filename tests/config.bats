@@ -68,3 +68,10 @@ setup() {
     [[ "$output" == *"upgrade_casks=false"* ]]
     [[ "$output" == *"daily_enabled=true"* ]]
 }
+
+@test "ai_provider only accepts known providers" {
+    run "$MM_BIN" config set ai_provider codex
+    [ "$status" -eq 0 ]
+    run "$MM_BIN" config set ai_provider evil
+    [ "$status" -eq 2 ]
+}

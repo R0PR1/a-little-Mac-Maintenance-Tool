@@ -39,6 +39,11 @@ mm_macos_auto_update_state() {
     download="$(mm_parse_auto_update_flag "$(mm_macos_auto_update_raw AutomaticDownload || true)")"
     install="$(mm_parse_auto_update_flag "$(mm_macos_auto_update_raw AutomaticallyInstallMacOSUpdates || true)")"
 
+    # macOS only writes AutomaticCheckEnabled once it has been changed.
+    if [[ "$check" == 'unknown' && ( "$download" != 'unknown' || "$install" != 'unknown' ) ]]; then
+        check='on'
+    fi
+
     if [[ "$check" == 'on' ]]; then
         printf 'check on'
         if [[ "$download" == 'on' ]]; then

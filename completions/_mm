@@ -8,6 +8,10 @@ _mm() {
     'status:Show the health dashboard'
     'update:Refresh Homebrew metadata'
     'upgrade:Upgrade Homebrew formulae'
+    'agents:Check AI coding agents'
+    'storage:Measure agent and developer folders'
+    'explain:Explain the current status'
+    'ask:Ask a question about this Mac'
     'doctor:Show detailed diagnostics'
     'security:Show security status'
     'logs:Show maintenance logs'
@@ -24,7 +28,8 @@ _mm() {
     weekly_enabled weekly_day weekly_hour weekly_minute weekly_upgrade
     upgrade_casks cleanup
     check_macos check_battery check_time_machine check_thermal
-    disk_warning disk_critical
+    disk_warning disk_critical time_machine_warning_days
+    check_agents weekly_agents ai_provider menubar_right
   )
 
   schedule_cmds=(status enable disable reload)
@@ -62,6 +67,16 @@ _mm() {
           ;;
         menubar)
           _arguments '1:subcommand:($menubar_cmds)'
+          ;;
+        agents)
+          _arguments '1:subcommand:(update)' \
+            '2:agent:(claude codex gemini cursor agy hermes ollama --all)' \
+            '--force[Update even if the agent is running]'
+          ;;
+        ask|explain)
+          _arguments '--with[Who answers]:provider:(local claude codex)' \
+            '--preview[Show the prompt without sending it]' \
+            '--yes[Send without asking]'
           ;;
         upgrade)
           _arguments '--casks[Also upgrade casks]'

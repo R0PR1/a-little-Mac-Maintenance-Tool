@@ -1,24 +1,5 @@
 #!/usr/bin/env bash
 
-mm_parse_memory_pressure() {
-    local output="$1"
-
-    case "$output" in
-        *critical*|*RED*|*red\ zone*)
-            printf 'critical\n'
-            ;;
-        *warn*|*YELLOW*|*yellow\ zone*)
-            printf 'warn\n'
-            ;;
-        *nominal*|*normal*|*GREEN*|*green\ zone*|*healthy*)
-            printf 'healthy\n'
-            ;;
-        *)
-            printf 'unknown\n'
-            ;;
-    esac
-}
-
 mm_parse_thermal() {
     local output="$1"
     local limit
@@ -49,20 +30,34 @@ mm_parse_battery_percent() {
     printf '%s\n' "$percent"
 }
 
-mm_extract_backup_stamp() {
-    local path="$1"
-    if [[ "$path" =~ ([0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6}) ]]; then
-        printf '%s\n' "${BASH_REMATCH[1]}"
-        return 0
+# Newest completed backup in `defaults read ... Destinations`, as UTC text.
+mm_parse_last_backup() {
+    printf '%s\n' "$1" | awk '
+        /SnapshotDates/ { inside = 1; next }
+        inside && /\)/ { inside = 0 }
+        inside && match($0, /[0-9]+-[0-9]+-[0-9]+ [0-9]+:[0-9]+:[0-9]+/) {
+            stamp = substr($0, RSTART, RLENGTH)
+            if (stamp > newest) newest = stamp
+        }
+        END { print newest }
+    '
+}
+
+# / is the sealed system volume: its percentage stays low while the disk fills up.
+mm_data_volume() {
+    if [[ -d "${MM_DATA_VOLUME:-/System/Volumes/Data}" ]]; then
+        printf '%s\n' "${MM_DATA_VOLUME:-/System/Volumes/Data}"
+    else
+        printf '/\n'
     fi
-    return 1
 }
 
 mm_disk_status() {
-    local disk_pct disk_free warning critical
+    local disk_pct disk_free warning critical volume
 
-    disk_pct="$(df -Pk / 2>/dev/null | awk 'NR == 2 { gsub(/%/, "", $5); print $5 }')" || true
-    disk_free="$(df -h / 2>/dev/null | awk 'NR == 2 { print $4 }')" || true
+    volume="$(mm_data_volume)"
+    disk_pct="$(df -Pk "$volume" 2>/dev/null | awk 'NR == 2 { gsub(/%/, "", $5); print $5 }')" || true
+    disk_free="$(df -h "$volume" 2>/dev/null | awk 'NR == 2 { print $4 }')" || true
     warning="$(mm_config_get disk_warning)"
     critical="$(mm_config_get disk_critical)"
 
@@ -83,23 +78,14 @@ mm_disk_status() {
 }
 
 mm_memory_status() {
-    local raw level
+    local level
 
-    if mm_command_exists memory_pressure; then
-        raw="$(memory_pressure 2>/dev/null || true)"
-        level="$(mm_parse_memory_pressure "$raw")"
-    elif mm_command_exists sysctl; then
-        raw="$(sysctl -n kern.memorystatus_vm_pressure_level 2>/dev/null || true)"
-        case "$raw" in
-            1) level='healthy' ;;
-            2) level='warn' ;;
-            4|8) level='critical' ;;
-            *) level='unknown' ;;
-        esac
-    else
-        mm_line_disabled 'Memory' 'unavailable'
-        return 0
-    fi
+    case "$(sysctl -n kern.memorystatus_vm_pressure_level 2>/dev/null || true)" in
+        1) level='healthy' ;;
+        2) level='warn' ;;
+        4) level='critical' ;;
+        *) level='unknown' ;;
+    esac
 
     case "$level" in
         healthy)
@@ -181,11 +167,12 @@ mm_battery_status() {
     fi
 }
 
+# Reads what macOS recorded about past backups. `tmutil latestbackup` would mount
+# the destination first, which blocks for 30 seconds when a NAS is out of reach.
 mm_time_machine_status() {
-    local enabled backup stamp epoch age
+    local raw epoch days max_days
 
-    enabled="$(mm_config_get check_time_machine)"
-    if [[ "$enabled" != 'true' ]]; then
+    if [[ "$(mm_config_get check_time_machine)" != 'true' ]]; then
         return 0
     fi
 
@@ -194,27 +181,31 @@ mm_time_machine_status() {
         return 0
     fi
 
-    backup="$(tmutil latestbackup 2>/dev/null || true)"
-    if [[ -z "$backup" ]]; then
+    if ! raw="$(defaults read /Library/Preferences/com.apple.TimeMachine Destinations 2>/dev/null)"; then
+        if tmutil destinationinfo 2>/dev/null | grep -q '^ID'; then
+            mm_line_disabled 'Time Machine' 'date needs Full Disk Access'
+        else
+            mm_line_warn 'Time Machine' 'not set up'
+            mm_raise_state 1
+        fi
+        return 0
+    fi
+
+    epoch="$(mm_utc_to_epoch "$(mm_parse_last_backup "$raw")" || true)"
+    if [[ -z "$epoch" ]]; then
         mm_line_warn 'Time Machine' 'no backup'
         mm_raise_state 1
         return 0
     fi
 
-    stamp="$(mm_extract_backup_stamp "$backup" || true)"
-    if [[ -z "$stamp" ]]; then
-        mm_line_ok 'Time Machine' 'accessible'
-        return 0
+    days=$((($(mm_now) - epoch) / 86400))
+    max_days="$(mm_config_get time_machine_warning_days)"
+    if [[ "$days" -ge "$((10#$max_days))" ]]; then
+        mm_line_warn 'Time Machine' "$(mm_format_age "$epoch" "$(mm_now)")"
+        mm_raise_state 1
+    else
+        mm_line_ok 'Time Machine' "$(mm_format_age "$epoch" "$(mm_now)")"
     fi
-
-    epoch="$(mm_stamp_to_epoch "$stamp" || true)"
-    if [[ -z "$epoch" ]]; then
-        mm_line_ok 'Time Machine' 'accessible'
-        return 0
-    fi
-
-    age="$(mm_format_age "$epoch" "$(mm_now)")"
-    mm_line_ok 'Time Machine' "$age"
 }
 
 mm_host_header() {
@@ -296,8 +287,6 @@ mm_automation_status() {
 }
 
 mm_status() {
-    local formula_count=0
-
     if [[ "${1:-}" == '--json' ]]; then
         mm_status_json
         return
@@ -323,6 +312,12 @@ mm_status() {
         mm_macos_status_line
     fi
 
+    if [[ "$(mm_config_get check_agents)" == 'true' ]]; then
+        mm_section 'AI AGENTS'
+        mm_agents_status_line
+        mm_agents_security_lines risky
+    fi
+
     mm_section 'SECURITY'
     mm_security_status_lines
 
@@ -333,11 +328,11 @@ mm_status() {
             ;;
         1)
             mm_warn "$(mm_pad_label 'STATUS')ATTENTION"
-            if mm_brew_present; then
-                formula_count="$(mm_brew_outdated_count formula)"
-                if [[ "$formula_count" -gt 0 ]]; then
-                    mm_hint 'mm upgrade'
-                fi
+            if [[ -n "$MM_BREW_FORMULAE" ]]; then
+                mm_hint 'mm upgrade'
+            fi
+            if [[ "$MM_AGENTS_TODO" -gt 0 ]]; then
+                mm_hint 'mm agents'
             fi
             if [[ "$(mm_config_get daily_enabled)" == 'true' ]] && ! mm_launchd_is_loaded daily; then
                 mm_hint 'mm schedule enable daily'
@@ -345,6 +340,7 @@ mm_status() {
             ;;
         *)
             mm_error "$(mm_pad_label 'STATUS')ACTION REQUIRED"
+            mm_hint 'mm storage'
             mm_hint 'mm doctor'
             ;;
     esac
@@ -360,7 +356,7 @@ mm_doctor() {
         sw_vers || true
     fi
     uname -a || true
-    df -h / || true
+    df -h "$(mm_data_volume)" || true
     if mm_command_exists memory_pressure; then
         memory_pressure 2>/dev/null || true
     fi
@@ -373,7 +369,7 @@ mm_doctor() {
         pmset -g batt 2>/dev/null || true
     fi
     if mm_command_exists tmutil; then
-        tmutil latestbackup 2>/dev/null || printf 'Time Machine: no latest backup\n'
+        tmutil destinationinfo 2>/dev/null || printf 'Time Machine: no destination\n'
     fi
 
     mm_section 'HOMEBREW'
@@ -442,22 +438,35 @@ mm_internal() {
     esac
 }
 
-mm_internal_daily() {
-    printf '=== %s daily ===\n' "$(date '+%Y-%m-%dT%H:%M:%S%z')"
+mm_internal_check() {
+    local rc=0
     if mm_brew_present; then
-        mm_brew_update
+        mm_brew_update || rc=$?
     else
         printf 'Homebrew not installed; skipped brew update.\n'
     fi
+    if [[ "$(mm_config_get check_agents)" == 'true' ]]; then
+        mm_agents_show || true
+    fi
+    mm_check_remote_version || true
+    return "$rc"
+}
+
+mm_internal_daily() {
+    printf '=== %s daily ===\n' "$(date '+%Y-%m-%dT%H:%M:%S%z')"
+    mm_internal_check
 }
 
 mm_internal_weekly() {
+    local rc=0
     printf '=== %s weekly ===\n' "$(date '+%Y-%m-%dT%H:%M:%S%z')"
     if [[ "$(mm_config_get weekly_upgrade)" == 'true' ]]; then
-        mm_brew_upgrade
-    elif mm_brew_present; then
-        mm_brew_update
+        mm_brew_upgrade || rc=$?
     else
-        printf 'Homebrew not installed; skipped brew update.\n'
+        mm_internal_check || rc=$?
     fi
+    if [[ "$(mm_config_get weekly_agents)" == 'true' ]]; then
+        mm_agents_update --all || rc=$?
+    fi
+    return "$rc"
 }

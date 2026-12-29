@@ -26,5 +26,10 @@ Permissions: `600`.
 | `check_thermal` | bool | `true` | |
 | `disk_warning` | 0–100 | `80` | Must be **lower** than `disk_critical` |
 | `disk_critical` | 0–100 | `90` | Dashboard exit 2 at or above this percent |
+| `time_machine_warning_days` | 1–365 | `3` | Warn when the last backup is at least this old |
+| `check_agents` | bool | `true` | Include AI agents in the daily check and the dashboard |
+| `weekly_agents` | bool | `false` | Weekly job may run `mm agents update --all` |
+| `ai_provider` | `local`, `claude`, `codex` | `local` | Who answers `mm ask` and `mm explain` |
+| `menubar_right` | bool | `true` | Put the menu extra next to Control Center |
 
 Booleans must be exactly `true` or `false`.

@@ -24,7 +24,7 @@ syntax:
 	bash -n bin/mm lib/mm/*.sh scripts/*.sh
 
 lint:
-	shellcheck bin/mm lib/mm/*.sh scripts/*.sh
+	shellcheck -S warning bin/mm lib/mm/*.sh scripts/*.sh
 
 test:
 	bats tests

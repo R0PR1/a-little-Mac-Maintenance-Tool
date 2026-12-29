@@ -69,8 +69,14 @@ mm_launchd_render() {
 
 mm_launchd_bootout() {
     local job="$1"
+    local tries=0
     mm_command_exists launchctl || return 0
     launchctl bootout "$(mm_launchd_domain)/$(mm_launchd_label "$job")" >/dev/null 2>&1 || true
+    # bootout returns early, and bootstrap fails while the old job is still leaving.
+    while mm_launchd_is_loaded "$job" && [[ "$tries" -lt 50 ]]; do
+        sleep 0.1
+        tries=$((tries + 1))
+    done
 }
 
 mm_launchd_bootstrap() {

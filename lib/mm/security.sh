@@ -161,5 +161,7 @@ mm_security() {
             ;;
     esac
 
+    mm_agents_security_lines all
+
     return "$MM_EXIT_STATE"
 }

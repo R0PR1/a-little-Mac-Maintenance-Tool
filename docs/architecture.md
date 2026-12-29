@@ -11,17 +11,20 @@ bin/mm
   ├─ health.sh        dashboard, doctor, logs, internal jobs
   ├─ macos.sh         softwareupdate list + automatic update policy
   ├─ security.sh      FileVault / SIP / Gatekeeper / firewall
+  ├─ agents.sh        AI agent inventory, updates, permission audit
+  ├─ storage.sh       sizes of agent and developer folders
+  ├─ ask.sh           mm ask / mm explain
   ├─ json.sh          mm status --json snapshot
   ├─ menubar.sh       mm menubar enable/disable
   ├─ launchd.sh       plist render, bootstrap / bootout / kickstart
   └─ self_update.sh   Homebrew vs git vs standalone
 ```
 
-The macOS menu extra lives in `macos/MmExtra.swift` and is built by `scripts/build-menubar.sh`.
+The macOS menu extra lives in `macos/` and is built by `scripts/build-menubar.sh`: `MmExtra.swift` (data, jobs, menu bar item), `MmWindows.swift` (SwiftUI panel and window) and `MmAsk.swift` (on-device model). It never decides anything: it shows `mm status --json` and runs `mm` commands. `mm-extra --render status.json folder` writes every screen as PNG.
 
 ## Installation
 
-`make install` copies `bin/`, `lib/mm/`, `launchd/`, `completions/`, `macos/MmExtra.swift`, `scripts/build-menubar.sh`, and `VERSION` into `$(PREFIX)/share/mm` (default `~/.local/share/mm`) and writes a launcher at `$(PREFIX)/bin/mm`. The launcher `exec`s the real `bin/mm` with an absolute path.
+`make install` copies `bin/`, `lib/mm/`, `launchd/`, `completions/`, `macos/*.swift`, `skills/`, `scripts/build-menubar.sh`, and `VERSION` into `$(PREFIX)/share/mm` (default `~/.local/share/mm`) and writes a launcher at `$(PREFIX)/bin/mm`. The launcher `exec`s the real `bin/mm` with an absolute path.
 
 `bin/mm` also follows symlinks before locating `lib/mm`, so a Homebrew `bin/mm` symlink still works.
 
@@ -38,6 +41,7 @@ Homebrew installs via [`Formula/mm.rb`](../Formula/mm.rb): a wrapper in `#{prefi
 | `~/Library/LaunchAgents/io.mm.{daily,weekly}.plist` | Generated agents |
 | `~/Library/Caches/mm/remote-version` | Cached remote version from self-update |
 | `~/Library/Caches/mm/last-status.json` | Last `mm status --json` snapshot |
+| `~/Library/Caches/mm/{agents,storage}` | Last `mm agents` and `mm storage` results |
 | `~/Library/Caches/mm/run.lock` | Live job (pid) while update/upgrade/internal runs |
 | `~/Library/LaunchAgents/io.mm.menubar.plist` | Menu extra |
 
@@ -45,6 +49,8 @@ Homebrew installs via [`Formula/mm.rb`](../Formula/mm.rb): a wrapper in `#{prefi
 
 - Status, doctor, security, logs, and version never mutate packages or security settings.
 - `mm upgrade` is the only public command that upgrades formulae.
+- `mm agents update` is the only command that updates AI agents; weekly runs need `weekly_agents=true`.
+- `mm ask` sends nothing to Claude or Codex without confirmation, and never runs what a model suggests.
 - Cask upgrades require `--casks` or `upgrade_casks=true`.
 - `mm internal weekly` calls `mm upgrade` only when `weekly_upgrade=true`.
 - Tests prepend `tests/fixtures/bin` to `PATH` and set `HOME` to a tempdir.

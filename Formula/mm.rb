@@ -23,7 +23,7 @@ class Mm < Formula
   end
 
   def install
-    libexec.install "bin", "lib", "launchd", "completions", "macos", "scripts", "docs", "VERSION"
+    libexec.install "bin", "lib", "launchd", "completions", "macos", "scripts", "docs", "skills", "VERSION"
     (bin/"mm").write <<~EOS
       #!/bin/bash
       exec "#{libexec}/bin/mm" "$@"

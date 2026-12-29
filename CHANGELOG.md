@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- New menu bar panel and single window, in English and French, with the item kept next to Control Center (`menubar_right`)
+- `mm agents` and `mm agents update` for Claude Code, Codex, Gemini CLI, Cursor Agent, Antigravity, Hermes and Ollama; weekly updates are opt-in (`weekly_agents`)
+- `mm storage`, `mm explain` and `mm ask`, on-device by default, with Claude or Codex as an opt-in
+- `mm security` flags AI agents set to act without approval; `skills/mm` teaches agents to use mm safely
+- Fixed: disk usage was read from the system volume and stayed low on a full disk
+- Fixed: `mm status` blocked for 30 seconds when a Time Machine NAS was out of reach, and old backups looked healthy
+- Fixed: memory pressure and macOS update policy always showed as unavailable
+- Fixed: a failed `brew update` or `brew upgrade` exited 0, and two jobs could run at once
+- Fixed: `mm version` could never announce a newer version, and `mm status` could trigger `brew update`
+
 - Menu UX: amber **Needs attention** lines, automation summary, native windows for dashboard / docs / parameters / job output (no Terminal or browser)
 - **How mm works** opens the bundled guide in an in-app WebKit window
 - Status JSON includes a `settings` block for the menu extra

@@ -18,12 +18,17 @@ check_time_machine=true
 check_thermal=true
 disk_warning=80
 disk_critical=90
+time_machine_warning_days=3
+check_agents=true
+weekly_agents=false
+ai_provider=local
+menubar_right=true
 EOF_DEFAULTS
 }
 
 mm_config_allowed_key() {
     case "$1" in
-        daily_enabled|daily_hour|daily_minute|weekly_enabled|weekly_day|weekly_hour|weekly_minute|weekly_upgrade|upgrade_casks|cleanup|check_macos|check_battery|check_time_machine|check_thermal|disk_warning|disk_critical)
+        daily_enabled|daily_hour|daily_minute|weekly_enabled|weekly_day|weekly_hour|weekly_minute|weekly_upgrade|upgrade_casks|cleanup|check_macos|check_battery|check_time_machine|check_thermal|disk_warning|disk_critical|time_machine_warning_days|check_agents|weekly_agents|ai_provider|menubar_right)
             return 0
             ;;
         *)
@@ -39,7 +44,7 @@ mm_config_default_value() {
 
 mm_config_kind() {
     case "$1" in
-        daily_enabled|weekly_enabled|weekly_upgrade|upgrade_casks|cleanup|check_macos|check_battery|check_time_machine|check_thermal)
+        daily_enabled|weekly_enabled|weekly_upgrade|upgrade_casks|cleanup|check_macos|check_battery|check_time_machine|check_thermal|check_agents|weekly_agents|menubar_right)
             printf 'bool\n'
             ;;
         daily_hour|weekly_hour)
@@ -53,6 +58,12 @@ mm_config_kind() {
             ;;
         disk_warning|disk_critical)
             printf 'percent\n'
+            ;;
+        time_machine_warning_days)
+            printf 'days\n'
+            ;;
+        ai_provider)
+            printf 'provider\n'
             ;;
         *)
             return 1
@@ -99,6 +110,18 @@ mm_config_validate() {
         percent)
             mm_is_int_range "$value" 0 100 || {
                 mm_error "Invalid percent for $key: $value (0-100)"
+                return 2
+            }
+            ;;
+        days)
+            mm_is_int_range "$value" 1 365 || {
+                mm_error "Invalid number of days for $key: $value (1-365)"
+                return 2
+            }
+            ;;
+        provider)
+            [[ "$value" == 'local' || "$value" == 'claude' || "$value" == 'codex' ]] || {
+                mm_error "Invalid provider for $key: $value (local, claude or codex)"
                 return 2
             }
             ;;

@@ -1,481 +1,498 @@
 import AppKit
-import Foundation
+import SwiftUI
 import WebKit
 
-enum MmTheme {
-    static let sage = NSColor(calibratedRed: 0.51, green: 0.70, blue: 0.60, alpha: 1)
-    static let amber = NSColor(calibratedRed: 0.95, green: 0.80, blue: 0.56, alpha: 1)
-    static let action = NSColor(calibratedRed: 0.88, green: 0.48, blue: 0.37, alpha: 1)
-    static let panel = NSColor(calibratedRed: 0.11, green: 0.16, blue: 0.14, alpha: 1)
-    static let text = NSColor(calibratedRed: 0.91, green: 0.94, blue: 0.91, alpha: 1)
-    static let muted = NSColor(calibratedRed: 0.61, green: 0.69, blue: 0.64, alpha: 1)
-}
+enum MmTab: String, CaseIterable, Identifiable {
+    case overview, agents, storage, homebrew, security, settings, activity, guide
+    var id: String { rawValue }
 
-enum MmWindows {
-    static var guide: NSWindow?
-    static var dashboard: NSWindow?
-    static var console: NSWindow?
-    static var settings: NSWindow?
-    static var consoleController: MmConsoleController?
-    static var dashboardController: MmDashboardController?
-    static var settingsController: MmSettingsController?
+    var title: String {
+        switch self {
+        case .overview: return tr("Overview", "Vue d'ensemble")
+        case .agents: return tr("AI agents", "Agents IA")
+        case .storage: return tr("Storage", "Stockage")
+        case .homebrew: return "Homebrew"
+        case .security: return tr("Security", "Sécurité")
+        case .settings: return tr("Settings", "Réglages")
+        case .activity: return tr("Activity", "Activité")
+        case .guide: return tr("Guide", "Guide")
+        }
+    }
 
-    static func present(_ window: NSWindow) {
-        // LSUIElement extras stay accessory; force key status so a reopened
-        // window is visible after the user closed it once.
-        if window.isReleasedWhenClosed {
-            window.isReleasedWhenClosed = false
+    var symbol: String {
+        switch self {
+        case .overview: return "gauge.with.dots.needle.50percent"
+        case .agents: return "terminal"
+        case .storage: return "internaldrive"
+        case .homebrew: return "shippingbox"
+        case .security: return "lock.shield"
+        case .settings: return "gearshape"
+        case .activity: return "text.alignleft"
+        case .guide: return "book"
         }
-        if !window.isVisible {
-            window.center()
-        }
-        NSApp.activate(ignoringOtherApps: true)
-        window.makeKeyAndOrderFront(nil)
-        window.orderFrontRegardless()
     }
 }
 
-// MARK: - Guide (in-app WebKit, no browser)
+// MARK: - Shared pieces
 
-final class MmGuideController: NSObject, WKNavigationDelegate {
-    let window: NSWindow
-    private let web = WKWebView(frame: .zero)
+struct StateMark: View {
+    var state: String
 
-    init(htmlURL: URL) {
-        window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 720, height: 640),
-            styleMask: [.titled, .closable, .resizable, .miniaturizable],
-            backing: .buffered,
-            defer: false
-        )
-        super.init()
-        window.title = "How mm works"
-        window.isReleasedWhenClosed = false
-        window.minSize = NSSize(width: 480, height: 360)
-        web.navigationDelegate = self
-        web.setValue(false, forKey: "drawsBackground")
-        window.contentView = web
-        let dir = htmlURL.deletingLastPathComponent()
-        web.loadFileURL(htmlURL, allowingReadAccessTo: dir)
+    var body: some View {
+        switch state {
+        case "ok": Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+        case "warn", "outdated": Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.orange)
+        case "error", "unsupported": Image(systemName: "xmark.octagon.fill").foregroundStyle(.red)
+        default: Image(systemName: "minus.circle").foregroundStyle(.secondary)
+        }
     }
 }
 
-// MARK: - Dashboard
+struct ProblemRow: View {
+    @ObservedObject var store: MmStore
+    var problem: Problem
 
-final class MmDashboardController: NSObject {
-    let window: NSWindow
-    private let text = NSTextView()
-    private let scroll = NSScrollView()
-    private let refreshButton = NSButton(title: "Refresh", target: nil, action: nil)
-    private let statusLabel = NSTextField(labelWithString: "")
-    var onRefresh: (() -> Void)?
-
-    override init() {
-        window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 560, height: 520),
-            styleMask: [.titled, .closable, .resizable, .miniaturizable],
-            backing: .buffered,
-            defer: false
-        )
-        super.init()
-        window.title = "mm dashboard"
-        window.isReleasedWhenClosed = false
-        window.minSize = NSSize(width: 420, height: 320)
-
-        let root = NSView(frame: .zero)
-        root.wantsLayer = true
-        root.layer?.backgroundColor = MmTheme.panel.cgColor
-
-        statusLabel.font = NSFont.systemFont(ofSize: 12, weight: .medium)
-        statusLabel.textColor = MmTheme.muted
-        statusLabel.isEditable = false
-        statusLabel.isBordered = false
-        statusLabel.backgroundColor = .clear
-        statusLabel.translatesAutoresizingMaskIntoConstraints = false
-
-        refreshButton.target = self
-        refreshButton.action = #selector(refreshTapped)
-        refreshButton.bezelStyle = .rounded
-        refreshButton.translatesAutoresizingMaskIntoConstraints = false
-
-        scroll.hasVerticalScroller = true
-        scroll.borderType = .noBorder
-        scroll.translatesAutoresizingMaskIntoConstraints = false
-        text.isEditable = false
-        text.isRichText = true
-        text.drawsBackground = false
-        text.textContainerInset = NSSize(width: 14, height: 12)
-        text.font = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
-        scroll.documentView = text
-
-        root.addSubview(statusLabel)
-        root.addSubview(refreshButton)
-        root.addSubview(scroll)
-        window.contentView = root
-
-        NSLayoutConstraint.activate([
-            statusLabel.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 16),
-            statusLabel.topAnchor.constraint(equalTo: root.topAnchor, constant: 12),
-            refreshButton.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -16),
-            refreshButton.centerYAnchor.constraint(equalTo: statusLabel.centerYAnchor),
-            scroll.leadingAnchor.constraint(equalTo: root.leadingAnchor),
-            scroll.trailingAnchor.constraint(equalTo: root.trailingAnchor),
-            scroll.topAnchor.constraint(equalTo: statusLabel.bottomAnchor, constant: 10),
-            scroll.bottomAnchor.constraint(equalTo: root.bottomAnchor),
-        ])
-    }
-
-    func render(snapshot: Snapshot?) {
-        guard let snap = snapshot else {
-            text.string = "Waiting for first check…"
-            statusLabel.stringValue = "mm"
-            return
-        }
-        statusLabel.stringValue = "mm · \(snap.overall) · \(MmDashboardController.relative(snap.checkedAt))"
-        statusLabel.textColor = color(for: snap.overall)
-
-        let out = NSMutableAttributedString()
-        func line(_ s: String, color: NSColor = MmTheme.text, bold: Bool = false) {
-            let font = bold
-                ? NSFont.monospacedSystemFont(ofSize: 12, weight: .semibold)
-                : NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
-            out.append(NSAttributedString(string: s + "\n", attributes: [
-                .font: font,
-                .foregroundColor: color,
-            ]))
-        }
-
-        line("MM \(snap.version)", bold: true)
-        line("\(snap.host.model) · macOS \(snap.host.macos) · \(snap.host.arch)", color: MmTheme.muted)
-        line("")
-
-        if !snap.issues.isEmpty {
-            line("NEEDS ATTENTION", color: MmTheme.amber, bold: true)
-            for issue in snap.issues {
-                let c = issue.state == "error" ? MmTheme.action : MmTheme.amber
-                line("!  \(issue.menuLine)", color: c)
+    var body: some View {
+        HStack(spacing: 10) {
+            StateMark(state: problem.serious ? "error" : "warn")
+            VStack(alignment: .leading, spacing: 1) {
+                Text(problem.title)
+                Text(problem.detail).font(.caption).foregroundStyle(.secondary).lineLimit(2)
             }
-            line("")
-        }
-
-        line("SYSTEM", bold: true)
-        line("Disk            \(snap.disk?.menuDetail ?? "—")")
-        if let battery = snap.battery {
-            line("Battery         \(battery.detail)")
-        }
-        line("Time Machine    \(snap.timeMachine?.detail ?? "—")")
-        if let fv = snap.filevault {
-            line("FileVault       \(fv.detail)", color: fv.state == "warn" || fv.state == "error" ? MmTheme.amber : MmTheme.text)
-        }
-        line("")
-
-        if let brew = snap.homebrew {
-            line("HOMEBREW", bold: true)
-            line("State           \(brew.state)")
-            line("Formulae        \(brew.formulaeOutdated) outdated", color: brew.formulaeOutdated > 0 ? MmTheme.amber : MmTheme.text)
-            line("Casks           \(brew.casksOutdated) outdated", color: brew.casksOutdated > 0 ? MmTheme.amber : MmTheme.text)
-            line("")
-        }
-
-        if let settings = snap.settings {
-            line("AUTOMATION", bold: true)
-            line("Daily           \(settings.dailyEnabled ? "on" : "off") · \(String(format: "%02d:%02d", settings.dailyHour, settings.dailyMinute))")
-            line("Weekly          \(settings.weeklyEnabled ? "on" : "off") · upgrades \(settings.weeklyUpgrade ? "opt-in" : "off")")
-            line("")
-        }
-
-        if !snap.hints.isEmpty {
-            line("NEXT", bold: true)
-            for hint in snap.hints {
-                line("→  \(hint)", color: MmTheme.sage)
+            Spacer(minLength: 8)
+            if let button = problem.button, let action = problem.action {
+                Button(button) { store.perform(action) }.controlSize(.small)
             }
         }
-
-        text.textStorage?.setAttributedString(out)
-    }
-
-    private func color(for overall: String) -> NSColor {
-        switch overall {
-        case "healthy": return MmTheme.sage
-        case "attention": return MmTheme.amber
-        case "action": return MmTheme.action
-        default: return MmTheme.muted
-        }
-    }
-
-    static func relative(_ epoch: Int) -> String {
-        let delta = Int(Date().timeIntervalSince1970) - epoch
-        if delta < 60 { return "just now" }
-        if delta < 3600 { return "\(delta / 60)m ago" }
-        if delta < 86400 { return "\(delta / 3600)h ago" }
-        return "\(delta / 86400)d ago"
-    }
-
-    @objc private func refreshTapped() {
-        onRefresh?()
+        .accessibilityElement(children: .contain)
     }
 }
 
-// MARK: - Console (update / upgrade output in-app)
+struct DiskMeter: View {
+    var body: some View {
+        let used = DiskSpace.current.used
+        ProgressView(value: used)
+            .tint(used >= 0.9 ? .red : used >= 0.8 ? .orange : .accentColor)
+            .accessibilityLabel(tr("Disk used", "Disque utilisé"))
+    }
+}
 
-final class MmConsoleController: NSObject {
-    let window: NSWindow
-    private let text = NSTextView()
-    private let scroll = NSScrollView()
-    private let titleField = NSTextField(labelWithString: "")
-    private var process: Process?
-    private var outHandle: FileHandle?
-    private var errHandle: FileHandle?
-    var onFinished: (() -> Void)?
+struct AskField: View {
+    @ObservedObject var store: MmStore
+    @State private var question = ""
 
-    override init() {
-        window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 640, height: 420),
-            styleMask: [.titled, .closable, .resizable, .miniaturizable],
-            backing: .buffered,
-            defer: false
-        )
-        super.init()
-        window.title = "mm"
-        window.isReleasedWhenClosed = false
-        window.minSize = NSSize(width: 420, height: 240)
+    var body: some View {
+        let provider = store.snapshot?.settings.aiProvider ?? "local"
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                TextField(tr("Ask about this Mac", "Une question sur ce Mac"), text: $question)
+                    .textFieldStyle(.roundedBorder)
+                    .onSubmit { store.ask(question) }
+                    .disabled(store.asking)
+                if store.asking {
+                    ProgressView().controlSize(.small)
+                } else {
+                    Button(tr("Ask", "Demander")) { store.ask(question) }.controlSize(.small).disabled(question.isEmpty)
+                }
+            }
+            ForEach(store.answerProblems) { ProblemRow(store: store, problem: $0) }
+            if let answer = store.answer, !answer.isEmpty {
+                Text(answer).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+            }
+            Text(provider == "local" ? tr("Understood by on-device AI, answered by mm. Nothing leaves this Mac.", "Comprise par l'IA locale, réponse de mm. Rien ne quitte ce Mac.")
+                : tr("\(provider.capitalized) answers. mm asks before sending.", "\(provider.capitalized) répond. mm demande avant d'envoyer."))
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+}
 
-        let root = NSView(frame: .zero)
-        root.wantsLayer = true
-        root.layer?.backgroundColor = MmTheme.panel.cgColor
+// MARK: - Panel under the menu bar item
 
-        titleField.font = NSFont.systemFont(ofSize: 12, weight: .semibold)
-        titleField.textColor = MmTheme.text
-        titleField.isEditable = false
-        titleField.isBordered = false
-        titleField.backgroundColor = .clear
-        titleField.translatesAutoresizingMaskIntoConstraints = false
+struct PanelView: View {
+    @ObservedObject var store: MmStore
 
-        scroll.hasVerticalScroller = true
-        scroll.borderType = .noBorder
-        scroll.translatesAutoresizingMaskIntoConstraints = false
-        text.isEditable = false
-        text.drawsBackground = false
-        text.font = NSFont.monospacedSystemFont(ofSize: 11, weight: .regular)
-        text.textColor = MmTheme.text
-        text.textContainerInset = NSSize(width: 12, height: 10)
-        scroll.documentView = text
-
-        root.addSubview(titleField)
-        root.addSubview(scroll)
-        window.contentView = root
-
-        NSLayoutConstraint.activate([
-            titleField.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 14),
-            titleField.topAnchor.constraint(equalTo: root.topAnchor, constant: 10),
-            titleField.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -14),
-            scroll.leadingAnchor.constraint(equalTo: root.leadingAnchor),
-            scroll.trailingAnchor.constraint(equalTo: root.trailingAnchor),
-            scroll.topAnchor.constraint(equalTo: titleField.bottomAnchor, constant: 8),
-            scroll.bottomAnchor.constraint(equalTo: root.bottomAnchor),
-        ])
+    var body: some View {
+        let problems = store.problems
+        VStack(alignment: .leading, spacing: 0) {
+            header(problems).padding(16)
+            let rest = problems.first?.serious == true ? Array(problems.dropFirst()) : problems
+            if !rest.isEmpty {
+                Divider()
+                VStack(alignment: .leading, spacing: 12) {
+                    ForEach(rest.prefix(5)) { ProblemRow(store: store, problem: $0) }
+                    if rest.count > 5 {
+                        Button(tr("\(rest.count - 5) more", "\(rest.count - 5) de plus")) { store.perform(.tab(.overview)) }.buttonStyle(.link)
+                    }
+                }.padding(16)
+            }
+            let fine = (store.snapshot?.checks ?? []).filter { $0.state == "ok" }.map { displayName($0.label) }
+            if !fine.isEmpty {
+                Divider()
+                HStack(alignment: .top, spacing: 10) {
+                    StateMark(state: "ok")
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(tr("\(fine.count) checks are fine", "\(fine.count) contrôles sans problème"))
+                        Text(fine.joined(separator: ", ")).font(.caption).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }.padding(16)
+            }
+            Divider()
+            AskField(store: store).padding(16)
+            Divider()
+            HStack {
+                Button(tr("Check now", "Vérifier")) { store.check() }.disabled(store.running != nil)
+                Spacer()
+                Button(tr("Dashboard", "Tableau de bord")) { store.perform(.tab(.overview)) }
+                Button(tr("Settings", "Réglages")) { store.perform(.tab(.settings)) }
+            }.controlSize(.small).padding(.horizontal, 16).padding(.vertical, 10)
+        }
+        .frame(width: 348)
     }
 
-    func showText(title: String, body: String) {
-        process?.terminate()
-        process = nil
-        outHandle?.readabilityHandler = nil
-        errHandle?.readabilityHandler = nil
-        window.title = title
-        titleField.stringValue = title
-        text.string = ""
-        text.textStorage?.setAttributedString(NSAttributedString(
-            string: body,
-            attributes: [
-                .font: NSFont.monospacedSystemFont(ofSize: 11, weight: .regular),
-                .foregroundColor: MmTheme.text,
-            ]
-        ))
-    }
-
-    func run(title: String, executable: String, arguments: [String], environment: [String: String]) {
-        process?.terminate()
-        process = nil
-        text.string = ""
-        titleField.stringValue = title
-        window.title = title
-
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: executable)
-        process.arguments = arguments
-        process.environment = environment
-
-        let out = Pipe()
-        let err = Pipe()
-        process.standardOutput = out
-        process.standardError = err
-        outHandle = out.fileHandleForReading
-        errHandle = err.fileHandleForReading
-
-        // Drain continuously to avoid pipe deadlock on verbose brew output.
-        out.fileHandleForReading.readabilityHandler = { [weak self] handle in
-            let data = handle.availableData
-            guard !data.isEmpty else { return }
-            self?.append(data)
-        }
-        err.fileHandleForReading.readabilityHandler = { [weak self] handle in
-            let data = handle.availableData
-            guard !data.isEmpty else { return }
-            self?.append(data)
-        }
-
-        process.terminationHandler = { [weak self] proc in
-            DispatchQueue.main.async {
-                self?.outHandle?.readabilityHandler = nil
-                self?.errHandle?.readabilityHandler = nil
-                self?.append(Data("\n— exit \(proc.terminationStatus) —\n".utf8))
-                self?.process = nil
-                self?.onFinished?()
+    @ViewBuilder private func header(_ problems: [Problem]) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if let running = store.running {
+                Text(running).font(.title3.weight(.semibold))
+                ProgressView().progressViewStyle(.linear)
+                Button(tr("See details", "Voir le détail")) { store.perform(.tab(.activity)) }.controlSize(.small)
+            } else if let error = store.error {
+                Text(tr("Cannot read the last check", "Dernier contrôle illisible")).font(.title3.weight(.semibold))
+                Text(tr("Rebuild the menu extra with: mm menubar enable", "Reconstruis l'app avec : mm menubar enable"))
+                    .foregroundStyle(.secondary).help(error)
+            } else if let first = problems.first, first.serious {
+                Text(first.title).font(.title3.weight(.semibold))
+                Text(first.detail).foregroundStyle(.secondary)
+                if first.id == "Disk" { DiskMeter().padding(.vertical, 4) }
+                if let button = first.button, let action = first.action {
+                    Button(button) { store.perform(action) }.buttonStyle(.borderedProminent)
+                }
+            } else if let snapshot = store.snapshot {
+                Text(problems.isEmpty ? tr("Everything is fine", "Tout va bien")
+                    : problems.count == 1 ? tr("1 thing to look at", "1 point à surveiller")
+                    : tr("\(problems.count) things to look at", "\(problems.count) points à surveiller"))
+                    .font(.title3.weight(.semibold))
+                Text(tr("Checked \(age(since: snapshot.checkedAt))", "Vérifié \(age(since: snapshot.checkedAt))")).foregroundStyle(.secondary)
+            } else {
+                Text(tr("First check in progress", "Premier contrôle en cours")).font(.title3.weight(.semibold))
             }
         }
-
-        self.process = process
-        do {
-            try process.run()
-            append(Data("\(executable) \(arguments.joined(separator: " "))\n\n".utf8))
-        } catch {
-            append(Data("failed to start: \(error)\n".utf8))
-            onFinished?()
-        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
+}
 
-    private func append(_ data: Data) {
-        guard let chunk = String(data: data, encoding: .utf8), !chunk.isEmpty else { return }
-        DispatchQueue.main.async {
-            self.text.textStorage?.append(NSAttributedString(
-                string: chunk,
-                attributes: [
-                    .font: NSFont.monospacedSystemFont(ofSize: 11, weight: .regular),
-                    .foregroundColor: MmTheme.text,
-                ]
-            ))
-            self.text.scrollToEndOfDocument(nil)
+// MARK: - Window
+
+struct Page<Content: View>: View {
+    var title: String
+    var subtitle: String
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.title2.weight(.semibold))
+                    if !subtitle.isEmpty { Text(subtitle).foregroundStyle(.secondary) }
+                }
+                content
+            }
+            .padding(24)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }
 
-// MARK: - Settings window
+struct MainView: View {
+    @ObservedObject var store: MmStore
 
-final class MmSettingsController: NSObject {
-    let window: NSWindow
-    private let daily = NSButton(checkboxWithTitle: "Daily check", target: nil, action: nil)
-    private let weekly = NSButton(checkboxWithTitle: "Weekly job", target: nil, action: nil)
-    private let weeklyUpgrade = NSButton(checkboxWithTitle: "Allow weekly upgrades", target: nil, action: nil)
-    private let upgradeCasks = NSButton(checkboxWithTitle: "Upgrade casks with mm upgrade", target: nil, action: nil)
-    private let note = NSTextField(wrappingLabelWithString: "Schedules use launchd (not cron). Weekly upgrades stay off until you opt in.")
-    private var applying = false
-
-    var onToggleDaily: ((Bool) -> Void)?
-    var onToggleWeekly: ((Bool) -> Void)?
-    var onToggleWeeklyUpgrade: ((Bool) -> Void)?
-    var onToggleUpgradeCasks: ((Bool) -> Void)?
-
-    override init() {
-        window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 420, height: 260),
-            styleMask: [.titled, .closable],
-            backing: .buffered,
-            defer: false
-        )
-        super.init()
-        window.title = "mm parameters"
-        window.isReleasedWhenClosed = false
-
-        let root = NSView(frame: .zero)
-        root.wantsLayer = true
-        root.layer?.backgroundColor = MmTheme.panel.cgColor
-
-        let stack = NSStackView()
-        stack.orientation = .vertical
-        stack.alignment = .leading
-        stack.spacing = 12
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        stack.edgeInsets = NSEdgeInsets(top: 20, left: 20, bottom: 20, right: 20)
-
-        for btn in [daily, weekly, weeklyUpgrade, upgradeCasks] {
-            btn.target = self
-            btn.font = NSFont.systemFont(ofSize: 13)
-            btn.contentTintColor = MmTheme.text
+    var body: some View {
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(MmTab.allCases) { tab in
+                    Button { store.tab = tab } label: {
+                        Label(tab.title, systemImage: tab.symbol)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 8).padding(.vertical, 6)
+                            .background(store.tab == tab ? Color.accentColor.opacity(0.18) : .clear, in: RoundedRectangle(cornerRadius: 6))
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(store.tab == tab ? .isSelected : [])
+                }
+                Spacer()
+                if let running = store.running {
+                    HStack { ProgressView().controlSize(.small); Text(running).font(.caption).lineLimit(2) }.padding(8)
+                }
+            }
+            .padding(10).frame(width: 180).background(.quaternary.opacity(0.4))
+            Divider()
+            page.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        daily.action = #selector(dailyChanged)
-        weekly.action = #selector(weeklyChanged)
-        weeklyUpgrade.action = #selector(weeklyUpgradeChanged)
-        upgradeCasks.action = #selector(casksChanged)
-
-        note.textColor = MmTheme.muted
-        note.font = NSFont.systemFont(ofSize: 11)
-        note.maximumNumberOfLines = 3
-        note.preferredMaxLayoutWidth = 360
-
-        stack.addArrangedSubview(daily)
-        stack.addArrangedSubview(weekly)
-        stack.addArrangedSubview(NSBox.separator())
-        stack.addArrangedSubview(weeklyUpgrade)
-        stack.addArrangedSubview(upgradeCasks)
-        stack.addArrangedSubview(note)
-        root.addSubview(stack)
-        window.contentView = root
-
-        NSLayoutConstraint.activate([
-            stack.leadingAnchor.constraint(equalTo: root.leadingAnchor),
-            stack.trailingAnchor.constraint(equalTo: root.trailingAnchor),
-            stack.topAnchor.constraint(equalTo: root.topAnchor),
-            stack.bottomAnchor.constraint(lessThanOrEqualTo: root.bottomAnchor),
-        ])
+        .frame(minWidth: 700, minHeight: 440)
     }
 
-    func render(settings: Settings?) {
-        applying = true
-        defer { applying = false }
-        guard let settings else {
-            daily.title = "Daily check"
-            weekly.title = "Weekly job"
-            daily.state = .off
-            weekly.state = .off
-            weeklyUpgrade.state = .off
-            upgradeCasks.state = .off
-            return
+    @ViewBuilder private var page: some View {
+        switch store.tab {
+        case .overview: overview
+        case .agents: agents
+        case .storage: storage
+        case .homebrew: homebrew
+        case .security: security
+        case .settings: SettingsPage(store: store)
+        case .activity: ActivityPage(store: store)
+        case .guide: GuideView(url: URL(fileURLWithPath: store.root + "/docs/user-guide.html"))
         }
-        daily.title = settings.dailyLabel
-        weekly.title = settings.weeklyLabel
-        daily.state = settings.dailyEnabled ? .on : .off
-        weekly.state = settings.weeklyEnabled ? .on : .off
-        weeklyUpgrade.state = settings.weeklyUpgrade ? .on : .off
-        upgradeCasks.state = settings.upgradeCasks ? .on : .off
     }
 
-    @objc private func dailyChanged() {
-        guard !applying else { return }
-        onToggleDaily?(daily.state == .on)
+    private var overview: some View {
+        let host = store.snapshot.map { "\($0.host.model) · macOS \($0.host.macos) · mm \($0.version)" } ?? ""
+        return Page(title: MmTab.overview.title, subtitle: host) {
+            ForEach(store.problems) { ProblemRow(store: store, problem: $0) }
+            if !store.problems.isEmpty { Divider() }
+            checks { !["warn", "error"].contains($0.state) }
+            Divider()
+            AskField(store: store)
+        }
     }
 
-    @objc private func weeklyChanged() {
-        guard !applying else { return }
-        onToggleWeekly?(weekly.state == .on)
+    private func checks(_ include: @escaping (Check) -> Bool) -> some View {
+        Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 8) {
+            ForEach((store.snapshot?.checks ?? []).filter(include), id: \.label) { check in
+                GridRow {
+                    StateMark(state: check.state)
+                    Text(displayName(check.label))
+                    Text(localDetail(check)).foregroundStyle(.secondary)
+                }
+            }
+        }
     }
 
-    @objc private func weeklyUpgradeChanged() {
-        guard !applying else { return }
-        onToggleWeeklyUpgrade?(weeklyUpgrade.state == .on)
+    private func localDetail(_ check: Check) -> String {
+        let known = ["enabled": "activé", "disabled": "désactivé", "healthy": "en bon état", "normal": "normale", "up to date": "à jour",
+                     "unavailable": "indisponible", "not checked yet": "pas encore vérifié",
+                     "date needs Full Disk Access": "date lisible avec l'accès complet au disque",
+                     "check on · download on · install on": "recherche, téléchargement et installation automatiques",
+                     "check on · download on": "recherche et téléchargement automatiques"]
+        return tr(check.detail, known[check.detail] ?? localAge(check.detail))
     }
 
-    @objc private func casksChanged() {
-        guard !applying else { return }
-        onToggleUpgradeCasks?(upgradeCasks.state == .on)
+    private var agents: some View {
+        let table = store.snapshot?.agents
+        return Page(title: MmTab.agents.title, subtitle: table.map { tr("Checked \(age(since: $0.checkedAt))", "Vérifiés \(age(since: $0.checkedAt))") }
+            ?? tr("Not checked yet", "Pas encore vérifiés")) {
+            Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 12) {
+                ForEach(table?.items ?? []) { agent in
+                    GridRow {
+                        StateMark(state: agent.state)
+                        Text(agent.label)
+                        Text(agent.state == "outdated" ? "\(agent.version) → \(agent.latest.isEmpty ? tr("newer", "plus récente") : agent.latest)" : agent.version)
+                            .monospacedDigit()
+                        Text(["cask": "Homebrew", "formula": "Homebrew", "npm": "npm"][agent.channel] ?? tr("Own updater", "Autonome"))
+                            .foregroundStyle(.secondary)
+                        switch agent.state {
+                        case "outdated":
+                            Button(tr("Update…", "Mettre à jour…")) { store.updateAgent(agent) }.controlSize(.small).disabled(store.running != nil)
+                        case "ok": Text(tr("Up to date", "À jour")).foregroundStyle(.secondary)
+                        case "unsupported": Text(tr("Discontinued", "Abandonné"))
+                        default: Text(tr("Latest version unknown", "Dernière version inconnue")).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+            ForEach((table?.items ?? []).filter { $0.state == "unsupported" && !$0.replacement.isEmpty }) { agent in
+                VStack(alignment: .leading, spacing: 4) {
+                    if agent.replacement.hasSuffix(", already installed") {
+                        let name = agent.replacement.replacingOccurrences(of: ", already installed", with: "")
+                        Text(tr("\(name) replaces \(agent.label) and is already installed. To remove \(agent.label), run this in Terminal:",
+                                "\(name) remplace \(agent.label) et est déjà installé. Pour retirer \(agent.label), lance ceci dans le Terminal :"))
+                        Text(agent.channel == "npm" ? "npm uninstall --global \(agent.package)" : "brew uninstall \(agent.package)")
+                            .font(.body.monospaced()).textSelection(.enabled)
+                    } else {
+                        Text(tr("To replace \(agent.label), run this in Terminal:", "Pour remplacer \(agent.label), lance ceci dans le Terminal :"))
+                        Text(agent.replacement).font(.body.monospaced()).textSelection(.enabled)
+                    }
+                }
+            }
+            Button(tr("Check agents", "Vérifier les agents")) { store.start(tr("Checking agents", "Vérification des agents"), ["agents"], show: false) }
+                .disabled(store.running != nil)
+        }
+    }
+
+    private var storage: some View {
+        let folders = store.snapshot?.storage?.items ?? []
+        let largest = max(folders.map(\.bytes).max() ?? 1, 1)
+        return Page(title: MmTab.storage.title, subtitle: DiskSpace.current.text) {
+            DiskMeter()
+            ForEach([("agent", tr("AI agents", "Agents IA")), ("dev", tr("Developer tools and caches", "Outils de développement et caches"))], id: \.0) { kind, title in
+                let group = folders.filter { $0.kind == kind }
+                if !group.isEmpty {
+                    Text("\(title) · \(size(group.map(\.bytes).reduce(0, +)))").font(.headline)
+                    Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 8) {
+                        ForEach(group, id: \.path) { folder in
+                            GridRow {
+                                Text(displayName(folder.label)).frame(width: 110, alignment: .leading)
+                                GeometryReader { area in
+                                    RoundedRectangle(cornerRadius: 3).fill(Color.accentColor)
+                                        .frame(width: max(2, area.size.width * Double(folder.bytes) / Double(largest)))
+                                }.frame(height: 10)
+                                Text(size(folder.bytes)).monospacedDigit().gridColumnAlignment(.trailing)
+                                Button(tr("Show", "Afficher")) { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: folder.path)]) }
+                                    .controlSize(.small)
+                            }
+                        }
+                    }
+                }
+            }
+            HStack {
+                Button(folders.isEmpty ? tr("Measure folders", "Mesurer les dossiers") : tr("Measure again", "Mesurer à nouveau")) { store.measureStorage() }
+                    .disabled(store.running != nil)
+                Button(tr("macOS storage settings", "Réglages de stockage macOS")) { store.perform(.open("x-apple.systempreferences:com.apple.settings.Storage")) }
+            }
+            Text(tr("mm only measures known folders, and never deletes anything.", "mm ne mesure que des dossiers connus et ne supprime jamais rien."))
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private var homebrew: some View {
+        let count = store.snapshot?.packages ?? 0
+        return Page(title: "Homebrew", subtitle: count == 0 ? tr("Everything is up to date", "Tout est à jour")
+            : tr("\(count) packages to update", "\(count) paquets à mettre à jour")) {
+            ForEach([(tr("Formulae", "Formules"), store.snapshot?.homebrew?.formulae ?? []), ("Casks", store.snapshot?.homebrew?.casks ?? [])], id: \.0) { title, names in
+                if !names.isEmpty {
+                    Text(title).font(.headline)
+                    Text(names.joined(separator: "\n")).textSelection(.enabled)
+                }
+            }
+            if count > 0 { Button(tr("Update…", "Mettre à jour…")) { store.upgradePackages() }.disabled(store.running != nil) }
+        }
+    }
+
+    private var security: some View {
+        let names = ["FileVault", "SIP", "Gatekeeper", "macOS updates", "Time Machine"]
+        return Page(title: MmTab.security.title, subtitle: tr("mm never changes these settings", "mm ne modifie jamais ces réglages")) {
+            checks { names.contains($0.label) || $0.label.hasSuffix(" access") }
+            Button(tr("Full report, including AI agent permissions", "Rapport complet, avec les droits des agents IA")) {
+                store.start(tr("Security report", "Rapport de sécurité"), ["security"])
+            }.disabled(store.running != nil)
+        }
     }
 }
 
-private extension NSBox {
-    static func separator() -> NSBox {
-        let box = NSBox()
-        box.boxType = .separator
-        box.translatesAutoresizingMaskIntoConstraints = false
-        box.widthAnchor.constraint(equalToConstant: 360).isActive = true
-        return box
+struct SettingsPage: View {
+    @ObservedObject var store: MmStore
+
+    private func toggle(_ title: String, _ help: String, _ value: KeyPath<Settings, Bool>, _ change: @escaping (Bool) -> Void) -> some View {
+        Toggle(isOn: Binding(get: { store.snapshot?.settings[keyPath: value] ?? false }, set: change)) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title)
+                if !help.isEmpty { Text(help).font(.caption).foregroundStyle(.secondary) }
+            }
+        }
     }
+
+    private func setting(_ key: String) -> (Bool) -> Void { { store.set(key, $0 ? "true" : "false") } }
+
+    var body: some View {
+        let settings = store.snapshot?.settings
+        let daily = String(format: "%02d:%02d", settings?.dailyHour ?? 9, settings?.dailyMinute ?? 15)
+        let day = Calendar.current.weekdaySymbols[min(6, max(0, settings?.weeklyDay ?? 0))]
+        let weekly = "\(day) " + String(format: "%02d:%02d", settings?.weeklyHour ?? 10, settings?.weeklyMinute ?? 0)
+        Page(title: MmTab.settings.title, subtitle: "") {
+            Text(tr("Menu bar", "Barre des menus")).font(.headline)
+            toggle(tr("Keep mm on the right", "Garder mm à droite"),
+                   tr("Next to Control Center. Turn off to place it yourself with ⌘ and drag.", "À côté du Centre de contrôle. Désactive pour le placer toi-même avec ⌘ et glisser."),
+                   \.menubarRight, setting("menubar_right"))
+            Divider()
+            Text(tr("Automation", "Automatisation")).font(.headline)
+            toggle(tr("Daily check, \(daily)", "Contrôle quotidien, \(daily)"), tr("Looks for updates, installs nothing", "Cherche les mises à jour, n'installe rien"),
+                   \.dailyEnabled) { store.schedule("daily", $0) }
+            toggle(tr("Weekly job, \(weekly)", "Tâche hebdomadaire, \(weekly)"), "", \.weeklyEnabled) { store.schedule("weekly", $0) }
+            Group {
+                toggle(tr("Update Homebrew packages every week", "Mettre à jour les paquets Homebrew chaque semaine"), "", \.weeklyUpgrade, setting("weekly_upgrade"))
+                toggle(tr("Update AI agents every week", "Mettre à jour les agents IA chaque semaine"), tr("Skips agents that are running", "Ignore les agents en cours d'utilisation"),
+                       \.weeklyAgents, setting("weekly_agents"))
+            }.padding(.leading, 20).disabled(settings?.weeklyEnabled != true)
+            toggle(tr("Include apps installed as casks", "Inclure les apps installées en cask"), tr("Applies to every package update", "S'applique à toute mise à jour de paquets"),
+                   \.upgradeCasks, setting("upgrade_casks"))
+            Divider()
+            Text(tr("AI answers", "Réponses IA")).font(.headline)
+            Picker(tr("Answered by", "Répond"), selection: Binding(get: { settings?.aiProvider ?? "local" }, set: { store.set("ai_provider", $0) })) {
+                Text(tr("This Mac (private)", "Ce Mac (privé)")).tag("local")
+                Text("Claude").tag("claude")
+                Text("Codex").tag("codex")
+            }.frame(maxWidth: 300)
+        }
+    }
+}
+
+struct ActivityPage: View {
+    @ObservedObject var store: MmStore
+
+    private var logs: String {
+        let folder = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/mm")
+        return ["daily.log", "daily.error.log", "weekly.log", "weekly.error.log"].compactMap { name in
+            guard let data = try? Data(contentsOf: folder.appendingPathComponent(name)), !data.isEmpty else { return nil }
+            let lines = String(decoding: data, as: UTF8.self).split(separator: "\n", omittingEmptySubsequences: false).suffix(40)
+            return "\(name)\n\(lines.joined(separator: "\n"))"
+        }.joined(separator: "\n\n")
+    }
+
+    var body: some View {
+        Page(title: MmTab.activity.title, subtitle: store.running ?? (store.output.isEmpty ? tr("Scheduled runs", "Tâches planifiées") : tr("Last job", "Dernière tâche"))) {
+            Text(store.output.isEmpty ? logs : store.output).font(.callout.monospaced()).textSelection(.enabled)
+        }
+        .defaultScrollAnchor(.bottom)
+    }
+}
+
+struct GuideView: NSViewRepresentable {
+    var url: URL
+
+    func makeNSView(context: Context) -> WKWebView {
+        let web = WKWebView()
+        web.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
+        return web
+    }
+
+    func updateNSView(_ view: WKWebView, context: Context) {}
+}
+
+// MARK: - `mm-extra --render status.json folder`: screens as PNG, for the docs
+
+func renderScreens(snapshot path: String, into folder: String) -> Int32 {
+    let store = MmStore()
+    do {
+        store.snapshot = try Snapshot.load(URL(fileURLWithPath: path))
+    } catch {
+        print(error)
+        return 2
+    }
+
+    func save<V: View>(_ view: V, _ name: String, size: NSSize?) {
+        for (suffix, look) in [("", NSAppearance.Name.aqua), ("-dark", .darkAqua)] {
+            let host = NSHostingView(rootView: view.background(Color(nsColor: .windowBackgroundColor)))
+            let window = NSWindow(contentRect: NSRect(origin: .zero, size: size ?? host.fittingSize), styleMask: .borderless, backing: .buffered, defer: false)
+            window.appearance = NSAppearance(named: look)
+            window.contentView = host
+            window.layoutIfNeeded()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+            guard let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { continue }
+            host.cacheDisplay(in: host.bounds, to: bitmap)
+            try? bitmap.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(folder)/\(name)\(suffix).png"))
+        }
+    }
+
+    save(PanelView(store: store), "panel", size: nil)
+    save(HStack(spacing: 20) {
+        Image(nsImage: statusImage(problems: store.problems, running: false))
+        Image(nsImage: statusImage(problems: store.problems.filter { !$0.serious }, running: false))
+        Image(nsImage: statusImage(problems: [], running: false))
+        Image(nsImage: statusImage(problems: [], running: true))
+    }.padding(12), "icons", size: nil)
+    for tab in MmTab.allCases where tab != .guide && tab != .activity {
+        store.tab = tab
+        save(MainView(store: store), tab.rawValue, size: NSSize(width: 820, height: 560))
+    }
+    return 0
 }
