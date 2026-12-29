@@ -3,10 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SRC_DIR="$ROOT_DIR/macos"
-SOURCES=(
-    "$SRC_DIR/MmExtra.swift"
-    "$SRC_DIR/MmWindows.swift"
-)
+SOURCES=("$SRC_DIR"/*.swift)
 APP_DIR="$ROOT_DIR/macos/build/MmExtra.app"
 MACOS_DIR="$APP_DIR/Contents/MacOS"
 BIN="$MACOS_DIR/mm-extra"
@@ -38,6 +35,13 @@ cat > "$PLIST" <<'EOF'
 <dict>
   <key>CFBundleIdentifier</key>
   <string>io.mm.extra</string>
+  <key>CFBundleDevelopmentRegion</key>
+  <string>en</string>
+  <key>CFBundleLocalizations</key>
+  <array>
+    <string>en</string>
+    <string>fr</string>
+  </array>
   <key>CFBundleName</key>
   <string>mm</string>
   <key>CFBundlePackageType</key>
@@ -58,6 +62,6 @@ cat > "$PLIST" <<'EOF'
 </plist>
 EOF
 
-swiftc -O -parse-as-library -framework AppKit -framework WebKit -o "$BIN" "${SOURCES[@]}"
+swiftc -O -parse-as-library -framework AppKit -framework SwiftUI -framework WebKit -o "$BIN" "${SOURCES[@]}"
 chmod 755 "$BIN"
 printf 'Built %s\n' "$APP_DIR"

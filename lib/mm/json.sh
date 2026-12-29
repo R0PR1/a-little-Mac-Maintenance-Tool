@@ -99,21 +99,24 @@ mm_json_homebrew() {
             casks_n="${BASH_REMATCH[1]}"
         fi
     fi
-    printf '{"state":%s,"formulae_outdated":%s,"casks_outdated":%s}' \
-        "$(mm_json_str "$brew_state")" "$formulae_n" "$casks_n"
+    printf '{"state":%s,"formulae_outdated":%s,"casks_outdated":%s,"formulae":%s,"casks":%s}' \
+        "$(mm_json_str "$brew_state")" "$formulae_n" "$casks_n" \
+        "$(mm_json_names "$MM_BREW_FORMULAE")" "$(mm_json_names "$MM_BREW_CASKS")"
 }
 
-mm_json_issues() {
+# Recorded lines as JSON. With "problems", only warnings and errors.
+mm_json_lines() {
+    local only="$1"
     local line state label value rest first=1
     printf '['
     for line in "${MM_SNAP_LINES[@]+"${MM_SNAP_LINES[@]}"}"; do
         state="${line%%|*}"
-        [[ "$state" == 'warn' || "$state" == 'error' ]] || continue
+        if [[ "$only" == 'problems' && "$state" != 'warn' && "$state" != 'error' ]]; then
+            continue
+        fi
         rest="${line#*|}"
         label="${rest%%|*}"
         value="${rest#*|}"
-        # Skip the summary STATUS line; the overall field already covers it.
-        [[ "$label" == 'STATUS' ]] && continue
         [[ "$first" -eq 1 ]] || printf ','
         first=0
         printf '{"label":%s,"detail":%s,"state":%s}' \
@@ -122,6 +125,47 @@ mm_json_issues() {
             "$(mm_json_str "$state")"
     done
     printf ']'
+}
+
+mm_json_names() {
+    local name first=1
+    printf '['
+    while IFS= read -r name; do
+        [[ -n "$name" ]] || continue
+        [[ "$first" -eq 1 ]] || printf ','
+        first=0
+        mm_json_str "$name"
+    done <<<"$1"
+    printf ']'
+}
+
+# A cache file (first line: epoch, then a|b|c rows) as {"checked_at":..,"items":[{..}]}.
+mm_json_table() {
+    local file="$1"
+    local row key first=1 first_key
+    shift
+    if [[ ! -s "$file" ]]; then
+        printf 'null'
+        return 0
+    fi
+    {
+        IFS= read -r row
+        printf '{"checked_at":%s,"items":[' "$row"
+        while IFS= read -r row; do
+            [[ "$first" -eq 1 ]] || printf ','
+            first=0
+            first_key=1
+            printf '{'
+            for key in "$@"; do
+                [[ "$first_key" -eq 1 ]] || printf ','
+                first_key=0
+                printf '"%s":%s' "$key" "$(mm_json_str "${row%%|*}")"
+                row="${row#*|}"
+            done
+            printf '}'
+        done
+        printf ']}'
+    } < "$file"
 }
 
 mm_json_running() {
@@ -176,7 +220,7 @@ mm_json_settings() {
     weekly_day="$(mm_config_get weekly_day)"
     weekly_hour="$(mm_config_get weekly_hour)"
     weekly_minute="$(mm_config_get weekly_minute)"
-    printf '{"daily_enabled":%s,"weekly_enabled":%s,"weekly_upgrade":%s,"upgrade_casks":%s,"daily_hour":%s,"daily_minute":%s,"weekly_day":%s,"weekly_hour":%s,"weekly_minute":%s}' \
+    printf '{"daily_enabled":%s,"weekly_enabled":%s,"weekly_upgrade":%s,"upgrade_casks":%s,"daily_hour":%s,"daily_minute":%s,"weekly_day":%s,"weekly_hour":%s,"weekly_minute":%s,"weekly_agents":%s,"menubar_right":%s,"ai_provider":%s}' \
         "$(mm_json_bool "$daily_enabled")" \
         "$(mm_json_bool "$weekly_enabled")" \
         "$(mm_json_bool "$weekly_upgrade")" \
@@ -185,7 +229,10 @@ mm_json_settings() {
         "$((10#$daily_minute))" \
         "$((10#$weekly_day))" \
         "$((10#$weekly_hour))" \
-        "$((10#$weekly_minute))"
+        "$((10#$weekly_minute))" \
+        "$(mm_json_bool "$(mm_config_get weekly_agents)")" \
+        "$(mm_json_bool "$(mm_config_get menubar_right)")" \
+        "$(mm_json_str "$(mm_config_get ai_provider)")"
 }
 
 mm_status_json() {
@@ -204,13 +251,14 @@ mm_status_json() {
 
     overall="$(mm_json_overall)"
     payload="$(cat <<EOF
-{"version":$(mm_json_str "${MM_SNAP_VERSION:-$(mm_version_value)}"),"overall":$(mm_json_str "$overall"),"exit":${MM_EXIT_STATE:-0},"checked_at":$(mm_now),"running":$(mm_json_running),"host":{"model":$(mm_json_str "${MM_SNAP_MODEL:-Mac}"),"macos":$(mm_json_str "${MM_SNAP_MACOS:-unknown}"),"arch":$(mm_json_str "${MM_SNAP_ARCH:-$(uname -m)}")},"disk":$(mm_json_disk),"battery":$(mm_json_battery),"time_machine":$(mm_json_item 'Time Machine'),"homebrew":$(mm_json_homebrew),"automation":{"daily":$(mm_json_item 'Daily check'),"weekly":$(mm_json_item 'Weekly upgrade')},"filevault":$(mm_json_item 'FileVault'),"issues":$(mm_json_issues),"settings":$(mm_json_settings),"hints":$(mm_json_hints)}
+{"version":$(mm_json_str "${MM_SNAP_VERSION:-$(mm_version_value)}"),"overall":$(mm_json_str "$overall"),"exit":${MM_EXIT_STATE:-0},"checked_at":$(mm_now),"running":$(mm_json_running),"host":{"model":$(mm_json_str "${MM_SNAP_MODEL:-Mac}"),"macos":$(mm_json_str "${MM_SNAP_MACOS:-unknown}"),"arch":$(mm_json_str "${MM_SNAP_ARCH:-$(uname -m)}")},"disk":$(mm_json_disk),"battery":$(mm_json_battery),"time_machine":$(mm_json_item 'Time Machine'),"homebrew":$(mm_json_homebrew),"automation":{"daily":$(mm_json_item 'Daily check'),"weekly":$(mm_json_item 'Weekly upgrade')},"filevault":$(mm_json_item 'FileVault'),"issues":$(mm_json_lines problems),"checks":$(mm_json_lines all),"agents":$(mm_json_table "$MM_AGENTS_CACHE" id label version latest channel package state path copies replacement),"storage":$(mm_json_table "$MM_STORAGE_CACHE" label kind kb path),"settings":$(mm_json_settings),"hints":$(mm_json_hints)}
 EOF
 )"
     mkdir -p "$MM_CACHE_DIR"
     # Write the cache before printing. A consumer that captures stdout in a pipe
     # and only drains after exit (Swift Process) can deadlock on tee(1).
-    printf '%s\n' "$payload" > "$MM_STATUS_CACHE"
+    printf '%s\n' "$payload" > "$MM_STATUS_CACHE.$$"
+    mv "$MM_STATUS_CACHE.$$" "$MM_STATUS_CACHE"
     printf '%s\n' "$payload"
     return "$MM_EXIT_STATE"
 }

@@ -125,14 +125,7 @@ Machine-readable twin: `mm status --json` (also `mm --json`) writes `~/Library/C
 
 ## Menu extra (macOS)
 
-A tiny `mm ●` next to the clock. Everything stays **inside mm** — no Terminal hand-off, no browser for the guide.
-
-| Pip | Meaning |
-| --- | --- |
-| Sage ● | Healthy |
-| Amber ● | Attention — listed under **Needs attention** |
-| Red ● | Action required |
-| Pulsing | A job is running |
+`mm` sits next to Control Center and shows how many things need attention: filled red for action required, outlined orange for attention, plain when all is well, underlined while a job runs. The panel lists the most serious problem first, each with its own button. English and French.
 
 ```bash
 mm menubar enable
@@ -140,17 +133,7 @@ mm menubar status
 mm menubar disable
 ```
 
-Requires **Xcode Command Line Tools** (`swiftc`). From the menu:
-
-| Item | What you get |
-| --- | --- |
-| **Needs attention** | Amber lines (`Time Machine — no backup`, `FileVault — disabled`, outdated formulae/casks, …) |
-| **Open Dashboard** | Native health window (reopens after close) |
-| **Run check now** | `mm update` in a native console — metadata only |
-| **Upgrade formulae…** | `mm upgrade` in a native console (explicit) |
-| **Parameters…** | Toggle launchd **daily** / **weekly** jobs, plus `weekly_upgrade` and `upgrade_casks` opt-ins (**not cron**) |
-| **How mm works** | In-app WebKit guide ([docs/user-guide.md](docs/user-guide.md)) |
-| **Open logs** | Recent lines from `~/Library/Logs/mm/` in-app |
+Requires **Xcode Command Line Tools** (`swiftc`). The window holds the overview, AI agents, storage, Homebrew, security, settings, activity and guide.
 
 After `git pull`, `make reinstall`, or `brew upgrade mm`, rebuild the extra:
 
@@ -168,6 +151,10 @@ mm menubar disable && mm menubar enable
 | `mm status --json` | no | Snapshot for the menu extra (+ cache file) |
 | `mm update` | metadata only | `brew update` + list outdated formulae and casks |
 | `mm upgrade` | yes | Upgrade formulae. Casks only with `--casks` or `upgrade_casks=true` |
+| `mm agents` | no | Versions of your AI coding agents, and which are outdated or discontinued |
+| `mm agents update <name>\|--all` | yes | Update them through the channel that installed them |
+| `mm storage` | no | Size of AI agent and developer folders |
+| `mm explain` / `mm ask "…"` | no | Plain-language answers, on-device by default |
 | `mm doctor` | no* | Verbose diagnostics (`brew doctor` is the only Homebrew diagnostic) |
 | `mm security` | no | FileVault, SIP, Gatekeeper, firewall, automatic update policy |
 | `mm logs` `[daily\|weekly\|--follow]` | no | Read `~/Library/Logs/mm/` |
@@ -211,6 +198,11 @@ check_time_machine=true
 check_thermal=true
 disk_warning=80
 disk_critical=90
+time_machine_warning_days=3
+check_agents=true
+weekly_agents=false
+ai_provider=local
+menubar_right=true
 ```
 
 ```bash
@@ -243,7 +235,17 @@ mm config set weekly_upgrade true
 mm schedule enable weekly
 ```
 
-The same toggles are available from the menu extra under **Parameters…**.
+The same toggles are available from the menu extra under **Settings**.
+
+---
+
+## Let your AI agents use mm
+
+[`skills/mm`](skills/mm/SKILL.md) teaches an agent to read `mm status --json` and to ask before changing anything. For Claude Code:
+
+```bash
+mkdir -p ~/.claude/skills && cp -R skills/mm ~/.claude/skills/
+```
 
 ---
 
@@ -255,7 +257,7 @@ The same toggles are available from the menu extra under **Parameters…**.
 | Git checkout | `git fetch` then `git pull --ff-only` if the tree is clean |
 | Standalone copy | Refuses; from a clone run `make install` |
 
-`mm version` does **not** hit the network. If a previous self-update wrote `~/Library/Caches/mm/remote-version`, it will mention that a newer version was seen.
+`mm version` does **not** hit the network. It mentions a newer version when the daily check has seen one (Homebrew and git installs).
 
 ---
 

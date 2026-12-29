@@ -44,6 +44,12 @@ source "$LIB_DIR/security.sh"
 source "$LIB_DIR/launchd.sh"
 # shellcheck source=../lib/mm/self_update.sh
 source "$LIB_DIR/self_update.sh"
+# shellcheck source=../lib/mm/agents.sh
+source "$LIB_DIR/agents.sh"
+# shellcheck source=../lib/mm/storage.sh
+source "$LIB_DIR/storage.sh"
+# shellcheck source=../lib/mm/ask.sh
+source "$LIB_DIR/ask.sh"
 # shellcheck source=../lib/mm/json.sh
 source "$LIB_DIR/json.sh"
 # shellcheck source=../lib/mm/menubar.sh
@@ -65,6 +71,18 @@ main() {
             ;;
         upgrade)
             mm_run_locked upgrade mm_brew_upgrade "$@"
+            ;;
+        agents)
+            mm_agents_command "$@"
+            ;;
+        storage)
+            mm_storage "$@"
+            ;;
+        explain)
+            mm_ask --explain "$@"
+            ;;
+        ask)
+            mm_ask "$@"
             ;;
         doctor)
             mm_doctor "$@"

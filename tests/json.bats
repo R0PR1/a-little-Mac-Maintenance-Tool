@@ -49,7 +49,7 @@ setup() {
 import json,sys
 d=json.load(sys.stdin)
 labels={i["label"]:i["detail"] for i in d["issues"]}
-assert labels.get("Time Machine")=="no backup", labels
+assert labels.get("Time Machine")=="not set up", labels
 assert labels.get("FileVault")=="disabled", labels
 assert labels.get("Casks")=="1 outdated", labels
 assert d["filevault"]["detail"]=="disabled"

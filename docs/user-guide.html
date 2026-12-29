@@ -54,10 +54,6 @@
       padding: 0.9rem 1rem;
       overflow-x: auto;
     }
-    .pip { display: inline-block; width: 0.65rem; height: 0.65rem; border-radius: 50%; margin-right: 0.35rem; }
-    .sage { background: var(--sage); }
-    .amber { background: var(--amber); }
-    .red { background: var(--red); }
     .foot { margin-top: 2.5rem; color: var(--muted); font-size: 0.9rem; }
     a { color: var(--amber); }
   </style>
@@ -67,27 +63,23 @@
     <h1>How mm works</h1>
     <p class="lede">A tiny macOS health dashboard. Homebrew drift, disk, battery, Time Machine, security — without surprise upgrades, sudo, or deleting your files.</p>
 
-    <h2>Menu bar colors</h2>
+    <h2>The menu bar item</h2>
     <div class="card">
       <table>
-        <tr><td><span class="pip sage"></span>Sage</td><td>Healthy</td></tr>
-        <tr><td><span class="pip amber"></span>Amber</td><td>Attention — listed under <strong>Needs attention</strong></td></tr>
-        <tr><td><span class="pip red"></span>Red</td><td>Action required (e.g. critical disk)</td></tr>
-        <tr><td>Pulsing</td><td>A job is running</td></tr>
+        <tr><td><code>mm</code></td><td>All is well</td></tr>
+        <tr><td><code>mm 2</code>, outlined</td><td>Two things to look at</td></tr>
+        <tr><td><code>mm 3</code>, filled red</td><td>Action required, for example a nearly full disk</td></tr>
+        <tr><td><code>mm</code>, underlined</td><td>A job is running</td></tr>
       </table>
     </div>
+    <p>The panel lists the most serious problem first, each with a button that leads to its fix. Right-click the item to quit.</p>
+    <p><code>mm</code> stays just left of Control Center. To place it yourself, turn off <strong>Keep mm on the right</strong> in Settings, then hold ⌘ and drag it.</p>
 
-    <h2>Menu actions</h2>
-    <div class="card">
-      <table>
-        <tr><th>Item</th><th>Effect</th></tr>
-        <tr><td>Open Dashboard</td><td>Native health window</td></tr>
-        <tr><td>Run check now</td><td><code>mm update</code> in a native console — never upgrades</td></tr>
-        <tr><td>Upgrade formulae…</td><td><code>mm upgrade</code> in a native console</td></tr>
-        <tr><td>Parameters…</td><td>Native toggles for launchd automation (not cron)</td></tr>
-        <tr><td>How mm works</td><td>This page, inside mm</td></tr>
-      </table>
-    </div>
+    <h2>AI agents</h2>
+    <p>mm compares each installed agent with its latest version and warns when one is discontinued. Updates go through Homebrew, npm or the agent's own updater, whichever installed it. An agent that is running is skipped.</p>
+
+    <h2>Ask mm</h2>
+    <p>Apple's on-device model finds what your question is about, and mm answers with its own checks. Nothing leaves your Mac. For written answers, choose Claude or Codex in Settings: mm then shows the exact text and asks before sending it. mm never runs a command suggested by a model.</p>
 
     <h2>Automation (launchd)</h2>
     <p>Scheduled jobs are LaunchAgents in <code>~/Library/LaunchAgents/</code>, not cron.</p>
@@ -96,7 +88,8 @@
         <tr><th>Job</th><th>Default</th><th>Behavior</th></tr>
         <tr><td>Daily check</td><td>On · 09:15</td><td>Read-only Homebrew refresh + log</td></tr>
         <tr><td>Weekly job</td><td>Off</td><td>Runs only if you enable it</td></tr>
-        <tr><td>Allow weekly upgrades</td><td><strong>Off</strong></td><td>Opt-in: weekly job may run <code>mm upgrade</code></td></tr>
+        <tr><td>Weekly package updates</td><td><strong>Off</strong></td><td>Opt-in: weekly job may run <code>mm upgrade</code></td></tr>
+        <tr><td>Weekly agent updates</td><td><strong>Off</strong></td><td>Opt-in: weekly job may run <code>mm agents update --all</code></td></tr>
       </table>
     </div>
     <pre>mm schedule enable daily
@@ -109,7 +102,7 @@ mm schedule status</pre>
       <li>No implicit <code>sudo</code></li>
       <li>No deleting user files</li>
       <li><code>status</code>, <code>doctor</code>, <code>security</code>, <code>logs</code>, <code>version</code> stay read-only</li>
-      <li>Upgrades only via <code>mm upgrade</code> or the weekly opt-in</li>
+      <li>Updates only via <code>mm upgrade</code>, <code>mm agents update</code> or their weekly opt-ins</li>
     </ul>
 
     <h2>Files</h2>

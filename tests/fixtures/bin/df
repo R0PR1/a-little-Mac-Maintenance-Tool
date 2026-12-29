@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+[[ -z "${MM_MOCK_LOG:-}" ]] || printf 'df %s\n' "$*" >> "$MM_MOCK_LOG"
 pct="${MM_MOCK_DISK_PCT:-54}"
 free="${MM_MOCK_DISK_FREE:-421Gi}"
 if [[ " $* " == *" -Pk "* ]]; then

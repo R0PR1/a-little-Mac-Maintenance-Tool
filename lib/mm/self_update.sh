@@ -38,8 +38,26 @@ mm_install_method() {
     printf '%s\n' 'unknown'
 }
 
+# Newest version published for this install, for `mm version` to report offline.
+# Standalone copies have no upstream, so nothing is cached for them.
+mm_check_remote_version() {
+    local remote=''
+    case "$(mm_install_method)" in
+        homebrew)
+            remote="$(mm_brew info --formula mm 2>/dev/null | awk '/^==> .*stable / { sub(/.*stable /, ""); print $1; exit }')"
+            ;;
+        git)
+            mm_git fetch --quiet 2>/dev/null || return 0
+            remote="$(mm_git show '@{upstream}:VERSION' 2>/dev/null | tr -d '[:space:]')"
+            ;;
+    esac
+    if [[ -n "$remote" ]]; then
+        mm_write_version_cache "$remote"
+    fi
+}
+
 mm_self_update() {
-    local method remote
+    local method
     method="$(mm_install_method)"
 
     case "$method" in
@@ -47,10 +65,6 @@ mm_self_update() {
             mm_info 'Homebrew installation detected. Updating through Homebrew only.'
             mm_brew update
             mm_brew upgrade mm
-            remote="$(mm_brew list --versions mm 2>/dev/null | awk '{ print $2; exit }')"
-            if [[ -n "$remote" ]]; then
-                mm_write_version_cache "$remote"
-            fi
             ;;
         git)
             if [[ -n "$(mm_git status --porcelain)" ]]; then
@@ -59,9 +73,6 @@ mm_self_update() {
             fi
             mm_git fetch --tags --prune
             mm_git pull --ff-only
-            remote="$(mm_git describe --tags --abbrev=0 2>/dev/null || mm_version_value)"
-            remote="${remote#v}"
-            mm_write_version_cache "$remote"
             ;;
         standalone)
             mm_error 'Standalone install detected. Automated self-update is unavailable.'

@@ -74,3 +74,35 @@ setup() {
     [ "$status" -eq 0 ]
     grep -q 'brew upgrade --formula' "$MM_MOCK_LOG"
 }
+
+@test "a failed upgrade is reported and skips cleanup" {
+    export MM_MOCK_FORBID_UPGRADE=1
+    run "$MM_BIN" upgrade
+    [ "$status" -eq 2 ]
+    ! grep -q '^brew cleanup' "$MM_MOCK_LOG"
+}
+
+@test "a failed update is reported" {
+    export MM_MOCK_BREW_UPDATE_FAIL=1
+    run "$MM_BIN" update
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"older metadata"* ]]
+}
+
+@test "brew outdated never triggers an implicit update" {
+    run "$MM_BIN" status
+    grep -q '^brew outdated --formula' "$MM_MOCK_LOG"
+    ! grep -q '^AUTO-UPDATE' "$MM_MOCK_LOG"
+}
+
+@test "a second job is refused while one is running" {
+    sleep 30 &
+    pid=$!
+    printf 'job=weekly\npid=%s\nstarted_at=1\n' "$pid" > "$HOME/Library/Caches/mm/run.lock"
+    run "$MM_BIN" upgrade
+    kill "$pid"
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"already running: weekly"* ]]
+    ! grep -q '^brew upgrade' "$MM_MOCK_LOG"
+    grep -q 'job=weekly' "$HOME/Library/Caches/mm/run.lock"
+}

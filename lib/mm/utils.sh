@@ -11,6 +11,8 @@ MM_LAUNCH_AGENTS_DIR="${MM_LAUNCH_AGENTS_DIR:-$HOME/Library/LaunchAgents}"
 MM_EXIT_STATE=0
 MM_RUN_LOCK="$MM_CACHE_DIR/run.lock"
 MM_STATUS_CACHE="$MM_CACHE_DIR/last-status.json"
+MM_AGENTS_CACHE="$MM_CACHE_DIR/agents"
+MM_STORAGE_CACHE="$MM_CACHE_DIR/storage"
 MM_RECORD=0
 # Snapshot fields are filled during `mm status --json` and read in json.sh.
 # shellcheck disable=SC2034
@@ -27,7 +29,7 @@ MM_SNAP_MACOS=''
 MM_SNAP_ARCH=''
 export MM_PROJECT_DIR MM_VERSION_FILE MM_CONFIG_DIR MM_CONFIG_FILE
 export MM_CACHE_DIR MM_VERSION_CACHE MM_LOG_DIR MM_LAUNCH_AGENTS_DIR MM_EXIT_STATE
-export MM_RUN_LOCK MM_STATUS_CACHE MM_RECORD
+export MM_RUN_LOCK MM_STATUS_CACHE MM_AGENTS_CACHE MM_STORAGE_CACHE MM_RECORD
 export MM_SNAP_LINES MM_SNAP_HINTS MM_SNAP_VERSION MM_SNAP_MODEL MM_SNAP_MACOS MM_SNAP_ARCH
 
 mm_command_exists() {
@@ -42,8 +44,21 @@ mm_pid_alive() {
 
 mm_run_lock_acquire() {
     local job="$1"
+    local tmp="$MM_RUN_LOCK.$$"
+    local row
+
     mkdir -p "$MM_CACHE_DIR"
-    printf 'job=%s\npid=%s\nstarted_at=%s\n' "$job" "$$" "$(mm_now)" > "$MM_RUN_LOCK"
+    printf 'job=%s\npid=%s\nstarted_at=%s\n' "$job" "$$" "$(mm_now)" > "$tmp"
+    # ln fails when the lock exists, so two jobs can never both own it.
+    # Reading the lock clears one left behind by a dead process, hence the retry.
+    if ! ln "$tmp" "$MM_RUN_LOCK" 2>/dev/null; then
+        if row="$(mm_run_lock_read)" || ! ln "$tmp" "$MM_RUN_LOCK" 2>/dev/null; then
+            rm -f "$tmp"
+            mm_error "Another mm job is already running: ${row%%$'\t'*}"
+            return 2
+        fi
+    fi
+    rm -f "$tmp"
 }
 
 mm_run_lock_release() {
@@ -73,7 +88,8 @@ mm_run_locked() {
     local job="$1"
     local rc=0
     shift
-    mm_run_lock_acquire "$job"
+    mm_run_lock_acquire "$job" || return
+    # errexit is off inside "$@" here: jobs must return their own failures.
     "$@" || rc=$?
     mm_run_lock_release
     return "$rc"
@@ -186,22 +202,18 @@ mm_weekday_name() {
     esac
 }
 
-mm_stamp_to_epoch() {
-    local stamp="$1"
-    local epoch y mo d h mi s
+# "2026-09-10 05:15:00" in UTC to epoch, with BSD or GNU date.
+mm_utc_to_epoch() {
+    date -j -u -f '%Y-%m-%d %H:%M:%S' "$1" '+%s' 2>/dev/null || date -u -d "$1" '+%s' 2>/dev/null
+}
 
-    if epoch="$(date -j -f '%Y-%m-%d-%H%M%S' "$stamp" '+%s' 2>/dev/null)"; then
-        printf '%s\n' "$epoch"
-        return 0
-    fi
+mm_timeout() {
+    perl -e 'alarm shift; exec @ARGV or exit 127' "$@"
+}
 
-    y="${stamp:0:4}"
-    mo="${stamp:5:2}"
-    d="${stamp:8:2}"
-    h="${stamp:11:2}"
-    mi="${stamp:13:2}"
-    s="${stamp:15:2}"
-    date -d "${y}-${mo}-${d} ${h}:${mi}:${s}" '+%s' 2>/dev/null
+# launchd starts jobs with a bare PATH, where user-installed tools are missing.
+mm_user_path() {
+    printf '%s/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\n' "$HOME"
 }
 
 mm_format_age() {
@@ -277,6 +289,10 @@ Commands:
   status        Show concise Mac health dashboard (default)
   update        Update Homebrew metadata and list outdated packages
   upgrade       Upgrade Homebrew formulae explicitly
+  agents        Check AI coding agents (agents update <name>|--all)
+  storage       Measure what AI agents and dev tools use on disk
+  explain       Explain the current status in plain language
+  ask           Ask a question about this Mac's status
   doctor        Show detailed diagnostics
   security      Show macOS security status
   logs          Show maintenance logs

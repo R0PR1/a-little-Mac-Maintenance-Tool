@@ -3,70 +3,81 @@
 mm_brew() {
     local brew_bin
     brew_bin="$(mm_brew_bin)" || return 1
-    "$brew_bin" "$@"
+    # `brew outdated` may otherwise run `brew update`, and status must not mutate.
+    HOMEBREW_NO_AUTO_UPDATE=1 "$brew_bin" "$@"
 }
 
 mm_brew_present() {
     mm_brew_bin >/dev/null 2>&1
 }
 
-mm_brew_outdated_count() {
-    local kind="$1"
-    mm_brew outdated "--$kind" 2>/dev/null | awk 'NF { n++ } END { print n + 0 }'
+MM_BREW_FORMULAE=''
+MM_BREW_CASKS=''
+
+mm_count_lines() {
+    printf '%s' "$1" | awk 'NF { n++ } END { print n + 0 }'
+}
+
+mm_brew_outdated_line() {
+    local label="$1"
+    local names="$2"
+    local count
+    count="$(mm_count_lines "$names")"
+    if [[ "$count" -gt 0 ]]; then
+        mm_line_warn "$label" "$count outdated"
+        mm_raise_state 1
+    else
+        mm_line_ok "$label" 'up to date'
+    fi
 }
 
 mm_brew_status() {
-    local prefix formula_count cask_count
+    MM_BREW_FORMULAE=''
+    MM_BREW_CASKS=''
 
     if ! mm_brew_present; then
         mm_line_disabled 'Homebrew' 'not installed'
         return 0
     fi
 
-    prefix="$(mm_homebrew_prefix 2>/dev/null || true)"
-    if [[ -n "$prefix" ]]; then
-        mm_line_ok 'Homebrew' 'healthy'
-    else
-        mm_line_warn 'Homebrew' 'prefix unknown'
+    if ! MM_BREW_FORMULAE="$(mm_brew outdated --formula 2>/dev/null)" ||
+        ! MM_BREW_CASKS="$(mm_brew outdated --cask 2>/dev/null)"; then
+        mm_line_warn 'Homebrew' 'brew outdated failed'
         mm_raise_state 1
+        return 0
     fi
 
-    formula_count="$(mm_brew_outdated_count formula)"
-    cask_count="$(mm_brew_outdated_count cask)"
-
-    if [[ "$formula_count" -gt 0 ]]; then
-        mm_line_warn 'Formulae' "$formula_count outdated"
-        mm_raise_state 1
-    else
-        mm_line_ok 'Formulae' 'up to date'
-    fi
-
-    if [[ "$cask_count" -gt 0 ]]; then
-        mm_line_warn 'Casks' "$cask_count outdated"
-        mm_raise_state 1
-    else
-        mm_line_ok 'Casks' 'up to date'
-    fi
+    mm_line_ok 'Homebrew' 'healthy'
+    mm_brew_outdated_line 'Formulae' "$MM_BREW_FORMULAE"
+    mm_brew_outdated_line 'Casks' "$MM_BREW_CASKS"
 }
 
 mm_brew_update() {
+    local rc=0
+
     if ! mm_brew_present; then
         mm_error 'Homebrew is not installed.'
         return 2
     fi
 
     mm_section 'HOMEBREW UPDATE'
-    mm_brew update
+    if ! mm_brew update; then
+        mm_error 'brew update failed. The lists below use older metadata.'
+        rc=2
+    fi
 
     mm_section 'Formulae'
-    mm_brew outdated --formula || true
+    mm_brew outdated --formula || rc=2
 
     mm_section 'Casks'
-    mm_brew outdated --cask || true
+    mm_brew outdated --cask || rc=2
+
+    return "$rc"
 }
 
 mm_brew_upgrade() {
     local upgrade_casks=0
+    local rc=0
     local cleanup
     local configured_casks
 
@@ -103,18 +114,24 @@ mm_brew_upgrade() {
     fi
 
     mm_section 'HOMEBREW UPGRADE'
-    mm_brew update
-    mm_brew upgrade --formula
+    mm_brew update || rc=2
+    mm_brew upgrade --formula || rc=2
 
     if [[ "$upgrade_casks" -eq 1 ]]; then
-        mm_brew upgrade --cask
+        mm_brew upgrade --cask || rc=2
     else
         mm_info 'Casks skipped (enable with mm config set upgrade_casks true or mm upgrade --casks)'
     fi
 
-    if [[ "$cleanup" == 'true' ]]; then
-        mm_brew cleanup
+    if [[ "$rc" -ne 0 ]]; then
+        mm_error 'Homebrew reported a failure. Cleanup skipped; see the output above.'
+        return "$rc"
     fi
+
+    if [[ "$cleanup" == 'true' ]]; then
+        mm_brew cleanup || rc=2
+    fi
+    return "$rc"
 }
 
 mm_brew_doctor_summary() {

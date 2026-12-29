@@ -24,7 +24,7 @@ mm_test_setup() {
     export MM_MOCK_OUTDATED_CASKS="${MM_MOCK_OUTDATED_CASKS:-0}"
     export MM_MOCK_BREW_PREFIX="${MM_MOCK_BREW_PREFIX:-/opt/homebrew}"
     export MM_MOCK_BREW_HAS_MM="${MM_MOCK_BREW_HAS_MM:-0}"
-    export MM_MOCK_MEMORY="${MM_MOCK_MEMORY:-nominal}"
+    export MM_MOCK_MEMORY="${MM_MOCK_MEMORY:-1}"
     export MM_MOCK_BATTERY_PCT="${MM_MOCK_BATTERY_PCT:-94}"
     export MM_MOCK_BATTERY="${MM_MOCK_BATTERY:-1}"
     export MM_MOCK_THERM="${MM_MOCK_THERM:-Note: No thermal warning level so far}"
@@ -35,7 +35,10 @@ mm_test_setup() {
     export MM_MOCK_AUTO_CHECK="${MM_MOCK_AUTO_CHECK:-1}"
     export MM_MOCK_AUTO_DOWNLOAD="${MM_MOCK_AUTO_DOWNLOAD:-1}"
     export MM_MOCK_AUTO_INSTALL="${MM_MOCK_AUTO_INSTALL:-0}"
-    export MM_MOCK_TM_BACKUP="${MM_MOCK_TM_BACKUP:-/Volumes/Backup/Backups.backupdb/Mac/2026-09-10-051500}"
+    export MM_MOCK_TM_BACKUP="${MM_MOCK_TM_BACKUP:-2026-09-10 05:15:00}"
+    export MM_DATA_VOLUME="$BATS_TEST_TMPDIR/data-volume"
+    mkdir -p "$MM_DATA_VOLUME"
+    unset CLAUDE_CONFIG_DIR CODEX_HOME
     export MM_MOCK_NOW="${MM_MOCK_NOW:-1789026900}"
 }
 
@@ -52,4 +55,6 @@ load_mm_libs() {
     source "$BATS_TEST_DIRNAME/../lib/mm/security.sh"
     # shellcheck source=/dev/null
     source "$BATS_TEST_DIRNAME/../lib/mm/health.sh"
+    # shellcheck source=/dev/null
+    source "$BATS_TEST_DIRNAME/../lib/mm/agents.sh"
 }

@@ -2,26 +2,26 @@
 
 `mm` is a small macOS health dashboard. It watches Homebrew drift, disk, battery, Time Machine, and a few security switches — without surprise upgrades, `sudo`, or deleting your files.
 
-## Colors in the menu bar
+## The menu bar item
 
-| Pip | Meaning |
+| Shape | Meaning |
 | --- | --- |
-| Sage ● | Healthy |
-| Amber ● | Attention — something needs a look |
-| Red ● | Action required (for example critical disk) |
-| Pulsing | A job is running (`update`, `upgrade`, …) |
+| `mm` | All is well |
+| `mm 2`, outlined | Two things to look at |
+| `mm 3`, filled red | Action required, for example a nearly full disk |
+| `mm`, underlined | A job is running |
 
-Click the `mm` item for details. Amber is not a crash: it lists each reason under **Needs attention**.
+Click it for the panel. The most serious problem comes first, and each one has a button that leads to its fix. Right-click to quit.
 
-## What each command does
+`mm` stays just left of Control Center. To place it yourself, turn off **Keep mm on the right** in Settings, then hold ⌘ and drag it.
 
-| Action | Effect |
-| --- | --- |
-| **Open Dashboard** | Native window with the latest health snapshot |
-| **Run check now** | Runs `mm update` in a native console — metadata only, never upgrades |
-| **Upgrade formulae…** | Runs `mm upgrade` in a native console (explicit) |
-| **Parameters…** | Native window to enable/disable launchd automation (not cron) |
-| **How mm works** | This guide, inside mm (no browser) |
+## AI agents
+
+mm compares each installed agent with its latest version and warns when one is discontinued. Updates go through Homebrew, npm or the agent's own updater, whichever installed it. An agent that is running is skipped.
+
+## Ask mm
+
+Apple's on-device model finds what your question is about, and mm answers with its own checks. Nothing leaves your Mac. For written answers, choose Claude or Codex in Settings: mm then shows the exact text and asks before sending it. mm never runs a command suggested by a model.
 
 ## Automation (launchd, not cron)
 
@@ -31,11 +31,12 @@ macOS schedules are LaunchAgents under `~/Library/LaunchAgents/`.
 | --- | --- | --- |
 | **Daily check** | on (09:15) | Read-only `brew update` + status log |
 | **Weekly job** | off | Runs only if you enable it |
-| **Allow weekly upgrades** | **off** | When on *and* the weekly job is enabled, the weekly run may call `mm upgrade` |
+| **Weekly package updates** | **off** | The weekly run may call `mm upgrade` |
+| **Weekly agent updates** | **off** | The weekly run may call `mm agents update --all` |
 
 Weekly upgrades stay off until you opt in. Cask upgrades stay off unless you pass `--casks` or set `upgrade_casks=true`.
 
-From the menu: **Parameters → Daily check / Weekly job / Allow weekly upgrades**.
+In the app: **Settings → Automation**.
 
 From the terminal:
 
@@ -52,6 +53,7 @@ mm schedule status
 - No deleting user files or caches
 - `mm` / `mm status` / `mm doctor` / `mm security` / `mm logs` / `mm version` are read-only
 - Package upgrades only via `mm upgrade` or the weekly opt-in
+- Agent updates only via `mm agents update` or their own weekly opt-in
 
 ## Config and logs
 

@@ -1,9 +1,28 @@
 #!/usr/bin/env bash
+if [[ "${2:-}" == */com.apple.TimeMachine ]]; then
+    [[ "${MM_MOCK_TM_BACKUP:-}" != 'denied' && "${MM_MOCK_TM_BACKUP:-}" != 'none' ]] || exit 1
+    # Same shape as the real preference file, including a later failed attempt.
+    cat <<EOF
+(
+        {
+        AttemptDates =         (
+            "2026-09-10 06:30:00 +0000"
+        );
+        RESULT = 26;
+        ReferenceLocalSnapshotDate = "2026-09-10 06:20:00 +0000";
+        SnapshotDates =         (
+            "2023-01-02 03:04:05 +0000",
+            "${MM_MOCK_TM_BACKUP} +0000"
+        );
+    }
+)
+EOF
+    exit 0
+fi
 key="${3:-}"
 case "$key" in
-    AutomaticCheckEnabled) printf '%s\n' "${MM_MOCK_AUTO_CHECK:-1}" ;;
+    AutomaticCheckEnabled) [[ "${MM_MOCK_AUTO_CHECK:-1}" != 'absent' ]] || exit 1; printf '%s\n' "${MM_MOCK_AUTO_CHECK:-1}" ;;
     AutomaticDownload) printf '%s\n' "${MM_MOCK_AUTO_DOWNLOAD:-1}" ;;
     AutomaticallyInstallMacOSUpdates) printf '%s\n' "${MM_MOCK_AUTO_INSTALL:-0}" ;;
-    CriticalUpdateInstall) printf '1\n' ;;
     *) exit 1 ;;
 esac
