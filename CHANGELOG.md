@@ -23,7 +23,7 @@
 - Menu extra decodes disk JSON (`percent`/`free`) instead of requiring a missing `detail` field
 - Menu extra lists clear **Needs attention** lines (Time Machine, FileVault, Casks, …)
 - Compact security lines are recorded in the JSON snapshot
-- Homebrew tap of this repo (`Formula/mm.rb`, head-only until a git tag)
+- Homebrew tap of this repo (`Formula/mm.rb`)
 
 ## 0.1.0
 
