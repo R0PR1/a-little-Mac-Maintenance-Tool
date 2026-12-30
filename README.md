@@ -92,7 +92,7 @@ Uninstall a source install with `make uninstall`. Configuration (`~/.config/mm/`
 ## The dashboard
 
 ```text
-MM 0.2.1
+MM 0.3.0
 MacBook Pro · macOS 15.6 · arm64
 
 AUTOMATION
@@ -114,6 +114,9 @@ SYSTEM
 
 AI AGENTS
 ! AI agents         2 outdated
+
+CLOUD
+✓ Cloud CLIs        5 checked
 
 SECURITY
 ✓ FileVault

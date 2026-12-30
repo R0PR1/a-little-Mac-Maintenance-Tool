@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
 - `mm cloud` for AWS, Azure, Google Cloud, GitHub, GitLab, Terraform, kubectl, Docker, Vercel, Netlify, Cloudflare, Supabase, Firebase, Fly.io and Stripe: versions, updates, and what to do when mm cannot update a tool itself
 - `mm cloud accounts` shows the account, tenant or profile each cloud CLI uses, and makes production stand out. These names are never cached, logged or given to an AI
