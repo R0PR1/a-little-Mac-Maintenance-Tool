@@ -11,7 +11,8 @@ bin/mm
   ├─ health.sh        dashboard, doctor, logs, internal jobs
   ├─ macos.sh         softwareupdate list + automatic update policy
   ├─ security.sh      FileVault / SIP / Gatekeeper / firewall
-  ├─ agents.sh        AI agent inventory, updates, permission audit
+  ├─ agents.sh        AI agent inventory and permission audit; versions and updates shared with cloud.sh
+  ├─ cloud.sh         cloud CLI inventory, accounts, stored keys
   ├─ storage.sh       sizes of agent and developer folders
   ├─ ask.sh           mm ask / mm explain
   ├─ json.sh          mm status --json snapshot
@@ -41,7 +42,7 @@ Homebrew installs via [`Formula/mm.rb`](../Formula/mm.rb): a wrapper in `#{prefi
 | `~/Library/LaunchAgents/io.mm.{daily,weekly}.plist` | Generated agents |
 | `~/Library/Caches/mm/remote-version` | Cached remote version from self-update |
 | `~/Library/Caches/mm/last-status.json` | Last `mm status --json` snapshot |
-| `~/Library/Caches/mm/{agents,storage}` | Last `mm agents` and `mm storage` results |
+| `~/Library/Caches/mm/{agents,cloud,storage}` | Last `mm agents`, `mm cloud versions` and `mm storage` results. No account name |
 | `~/Library/Caches/mm/run.lock` | Live job (pid) while update/upgrade/internal runs |
 | `~/Library/LaunchAgents/io.mm.menubar.plist` | Menu extra |
 
@@ -50,6 +51,7 @@ Homebrew installs via [`Formula/mm.rb`](../Formula/mm.rb): a wrapper in `#{prefi
 - Status, doctor, security, logs, and version never mutate packages or security settings.
 - `mm upgrade` is the only public command that upgrades formulae.
 - `mm agents update` is the only command that updates AI agents; weekly runs need `weekly_agents=true`.
+- `mm cloud update` is the only command that updates cloud CLIs. Account names are printed, never stored or sent.
 - `mm ask` sends nothing to Claude or Codex without confirmation, and never runs what a model suggests.
 - Cask upgrades require `--casks` or `upgrade_casks=true`.
 - `mm internal weekly` calls `mm upgrade` only when `weekly_upgrade=true`.

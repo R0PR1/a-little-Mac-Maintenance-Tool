@@ -83,6 +83,14 @@ setup() {
     grep -q '^hermes update --yes' "$MM_MOCK_LOG"
 }
 
+@test "an agent without an updater is not started to update it" {
+    fake_agent "$bin/ollama" 'echo "ollama version is 0.1.0"'
+    run "$MM_BIN" agents update ollama
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"mm cannot update Ollama by itself"* ]]
+    ! grep -q '^ollama $' "$MM_MOCK_LOG"
+}
+
 @test "an unsupported agent is never updated" {
     run "$MM_BIN" agents update gemini
     [ "$status" -eq 2 ]

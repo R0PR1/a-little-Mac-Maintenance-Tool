@@ -78,6 +78,9 @@
     <h2>AI agents</h2>
     <p>mm compares each installed agent with its latest version and warns when one is discontinued. Updates go through Homebrew, npm or the agent's own updater, whichever installed it. An agent that is running is skipped.</p>
 
+    <h2>Cloud CLIs</h2>
+    <p>mm compares AWS, Azure, Google Cloud, GitHub, Terraform and other cloud tools with their latest version. When it cannot update one itself, it shows what to do. <strong>Show</strong> lists the account, tenant or profile each tool uses, and makes production stand out. mm reads these names when you ask, and never stores them or gives them to an AI.</p>
+
     <h2>Ask mm</h2>
     <p>Apple's on-device model finds what your question is about, and mm answers with its own checks. Nothing leaves your Mac. For written answers, choose Claude or Codex in Settings: mm then shows the exact text and asks before sending it. mm never runs a command suggested by a model.</p>
 
@@ -102,7 +105,7 @@ mm schedule status</pre>
       <li>No implicit <code>sudo</code></li>
       <li>No deleting user files</li>
       <li><code>status</code>, <code>doctor</code>, <code>security</code>, <code>logs</code>, <code>version</code> stay read-only</li>
-      <li>Updates only via <code>mm upgrade</code>, <code>mm agents update</code> or their weekly opt-ins</li>
+      <li>Updates only via <code>mm upgrade</code>, <code>mm agents update</code>, <code>mm cloud update</code> or their weekly opt-ins</li>
     </ul>
 
     <h2>Files</h2>

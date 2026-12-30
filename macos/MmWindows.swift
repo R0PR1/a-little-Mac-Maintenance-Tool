@@ -3,13 +3,14 @@ import SwiftUI
 import WebKit
 
 enum MmTab: String, CaseIterable, Identifiable {
-    case overview, agents, storage, homebrew, security, settings, activity, guide
+    case overview, agents, cloud, storage, homebrew, security, settings, activity, guide
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .overview: return tr("Overview", "Vue d'ensemble")
         case .agents: return tr("AI agents", "Agents IA")
+        case .cloud: return "Cloud"
         case .storage: return tr("Storage", "Stockage")
         case .homebrew: return "Homebrew"
         case .security: return tr("Security", "Sécurité")
@@ -23,6 +24,7 @@ enum MmTab: String, CaseIterable, Identifiable {
         switch self {
         case .overview: return "gauge.with.dots.needle.50percent"
         case .agents: return "terminal"
+        case .cloud: return "cloud"
         case .storage: return "internaldrive"
         case .homebrew: return "shippingbox"
         case .security: return "lock.shield"
@@ -40,7 +42,7 @@ struct StateMark: View {
 
     var body: some View {
         switch state {
-        case "ok": Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+        case "ok", "bundled": Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
         case "warn", "outdated": Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.orange)
         case "error", "unsupported": Image(systemName: "xmark.octagon.fill").foregroundStyle(.red)
         default: Image(systemName: "minus.circle").foregroundStyle(.secondary)
@@ -235,7 +237,8 @@ struct MainView: View {
     @ViewBuilder private var page: some View {
         switch store.tab {
         case .overview: overview
-        case .agents: agents
+        case .agents: tools(.agents, store.snapshot?.agents)
+        case .cloud: tools(.cloud, store.snapshot?.cloud)
         case .storage: storage
         case .homebrew: homebrew
         case .security: security
@@ -277,10 +280,10 @@ struct MainView: View {
         return tr(check.detail, known[check.detail] ?? localAge(check.detail))
     }
 
-    private var agents: some View {
-        let table = store.snapshot?.agents
-        return Page(title: MmTab.agents.title, subtitle: table.map { tr("Checked \(age(since: $0.checkedAt))", "Vérifiés \(age(since: $0.checkedAt))") }
-            ?? tr("Not checked yet", "Pas encore vérifiés")) {
+    /// AI agents or cloud CLIs. The tab name is also the mm command.
+    private func tools(_ tab: MmTab, _ table: Table<Agent>?) -> some View {
+        Page(title: tab == .cloud ? displayName("Cloud CLIs") : tab.title, subtitle: table.map { tr("Checked \(age(since: $0.checkedAt))", "Dernière vérification \(age(since: $0.checkedAt))") }
+            ?? tr("Not checked yet", "Pas encore de vérification")) {
             Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 12) {
                 ForEach(table?.items ?? []) { agent in
                     GridRow {
@@ -288,12 +291,14 @@ struct MainView: View {
                         Text(agent.label)
                         Text(agent.state == "outdated" ? "\(agent.version) → \(agent.latest.isEmpty ? tr("newer", "plus récente") : agent.latest)" : agent.version)
                             .monospacedDigit()
-                        Text(["cask": "Homebrew", "formula": "Homebrew", "npm": "npm"][agent.channel] ?? tr("Own updater", "Autonome"))
+                        Text(["cask": "Homebrew", "formula": "Homebrew", "npm": "npm", "app": agent.package][agent.channel] ?? tr("Own updater", "Autonome"))
                             .foregroundStyle(.secondary)
                         switch agent.state {
+                        case "outdated" where !agent.todo.isEmpty: Text(tr("Do it yourself, see below", "À faire toi-même, voir plus bas"))
                         case "outdated":
-                            Button(tr("Update…", "Mettre à jour…")) { store.updateAgent(agent) }.controlSize(.small).disabled(store.running != nil)
+                            Button(tr("Update…", "Mettre à jour…")) { store.updateAgent(agent, tab.rawValue) }.controlSize(.small).disabled(store.running != nil)
                         case "ok": Text(tr("Up to date", "À jour")).foregroundStyle(.secondary)
+                        case "bundled": Text(tr("Updated with \(agent.package)", "Mis à jour avec \(agent.package)")).foregroundStyle(.secondary)
                         case "unsupported": Text(tr("Discontinued", "Abandonné"))
                         default: Text(tr("Latest version unknown", "Dernière version inconnue")).foregroundStyle(.secondary)
                         }
@@ -314,9 +319,65 @@ struct MainView: View {
                     }
                 }
             }
-            Button(tr("Check agents", "Vérifier les agents")) { store.start(tr("Checking agents", "Vérification des agents"), ["agents"], show: false) }
-                .disabled(store.running != nil)
+            ForEach((table?.items ?? []).filter { !$0.todo.isEmpty && $0.state != "ok" && $0.state != "unsupported" }) { agent in
+                VStack(alignment: .leading, spacing: 4) {
+                    if let page = URL(string: agent.todo), page.scheme == "https" {
+                        Text(tr("\(agent.label) installs with an administrator password. Download it, then open the file:",
+                                "\(agent.label) s'installe avec un mot de passe administrateur. Télécharge-le, puis ouvre le fichier :"))
+                        Link(agent.todo, destination: page)
+                    } else {
+                        Text(agent.state == "outdated"
+                            ? tr("To update \(agent.label), run this in Terminal:", "Pour mettre à jour \(agent.label), lance ceci dans le Terminal :")
+                            : tr("Homebrew does not trust the source of \(agent.label), so its updates are hidden. To allow it, run this in Terminal:",
+                                 "Homebrew n'approuve pas la source de \(agent.label) et masque donc ses mises à jour. Pour l'autoriser, lance ceci dans le Terminal :"))
+                        Text(agent.todo).font(.body.monospaced()).textSelection(.enabled)
+                    }
+                }
+            }
+            Button(tr("Check versions", "Vérifier les versions")) {
+                store.start(tr("Checking versions", "Vérification des versions"), tab == .cloud ? ["cloud", "versions"] : [tab.rawValue], show: false)
+            }.disabled(store.running != nil)
+            if tab == .cloud { accounts }
         }
+    }
+
+    @ViewBuilder private var accounts: some View {
+        Divider()
+        HStack {
+            Text(tr("Connected accounts", "Comptes connectés")).font(.headline)
+            Spacer()
+            Button(store.accounts == nil ? tr("Show", "Afficher") : tr("Hide", "Masquer")) {
+                if store.accounts == nil { store.showAccounts() } else { store.accounts = nil }
+            }.controlSize(.small)
+        }
+        if let accounts = store.accounts {
+            Grid(alignment: .topLeading, horizontalSpacing: 12, verticalSpacing: 8) {
+                ForEach(accounts, id: \.label) { account in
+                    GridRow {
+                        StateMark(state: account.state)
+                        Text(account.label)
+                        Text(accountDetail(account.detail)).foregroundStyle(.secondary).textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+        }
+        Text(tr("Read from this Mac when you ask. mm does not store these names or give them to an AI.",
+                "Lus sur ce Mac à ta demande. mm n'enregistre pas ces noms et ne les transmet à aucune IA."))
+            .font(.caption).foregroundStyle(.secondary)
+    }
+
+    private func accountDetail(_ detail: String) -> String {
+        let words = [("no account found", "aucun compte trouvé"), ("no active profile", "aucun profil actif"), (" configured: ", " configurés : "),
+                     ("sign-in expired", "connexion expirée le"), ("signed in to", "connecté à"), ("signed in", "connecté"),
+                     ("profile ", "profil "), ("account ", "compte "), ("context ", "contexte "), ("project ", "projet "),
+                     ("no subscription", "aucun abonnement"), ("access key from the environment", "clé fournie par l'environnement"),
+                     ("token from the environment", "jeton fourni par l'environnement")]
+        // Only the first words of each part, which mm wrote. The names after them stay as they are.
+        return detail.components(separatedBy: " · ").map { part in
+            guard let (english, frenchText) = words.first(where: { part.hasPrefix($0.0) || ($0.0 == " configured: " && part.contains($0.0)) }) else { return part }
+            return part.replacingOccurrences(of: english, with: tr(english, frenchText), range: part.range(of: english))
+        }.joined(separator: " · ")
     }
 
     private var storage: some View {

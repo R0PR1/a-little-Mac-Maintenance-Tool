@@ -162,6 +162,7 @@ mm_security() {
     esac
 
     mm_agents_security_lines all
+    mm_cloud_security_lines
 
     return "$MM_EXIT_STATE"
 }

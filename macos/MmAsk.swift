@@ -5,7 +5,7 @@ import FoundationModels
 
 /// What a question can be about, and the checks that answer it.
 enum Topic: String, CaseIterable {
-    case disk, speed, packages, backup, agents, security, updates, battery, everything, other
+    case disk, speed, packages, backup, agents, cloud, security, updates, battery, everything, other
 
     var meaning: String {
         switch self {
@@ -14,6 +14,7 @@ enum Topic: String, CaseIterable {
         case .packages: return "Homebrew packages, formulae, casks"
         case .backup: return "backups, Time Machine, losing files"
         case .agents: return "AI coding agents: Claude Code, Codex, Gemini, Cursor, Antigravity, Hermes, Ollama"
+        case .cloud: return "cloud command-line tools: AWS, Azure, Google Cloud, GitHub, Terraform, kubectl, Docker, Vercel, Stripe"
         case .security: return "security, encryption, FileVault, protection, theft, viruses"
         case .updates: return "what to update in general, macOS updates"
         case .battery: return "battery, charge"
@@ -30,8 +31,9 @@ enum Topic: String, CaseIterable {
         case .packages: return ["Homebrew", "Formulae", "Casks"]
         case .backup: return ["Time Machine"]
         case .agents: return ["AI agents"]
+        case .cloud: return ["Cloud CLIs"]
         case .security: return ["FileVault", "SIP", "Gatekeeper", "macOS updates", "Claude access", "Codex access", "Cursor access"]
-        case .updates: return ["macOS updates", "Formulae", "Casks", "AI agents"]
+        case .updates: return ["macOS updates", "Formulae", "Casks", "AI agents", "Cloud CLIs"]
         case .battery: return ["Battery"]
         case .everything: return ["*"]
         case .other: return []

@@ -21,6 +21,7 @@ mm              # same as mm status — read-only dashboard
 mm update       # refresh Homebrew metadata, never upgrade
 mm upgrade      # explicit formula upgrades (casks opt-in)
 mm agents       # which AI coding agents are outdated
+mm cloud        # cloud CLIs: versions, and the account each one uses
 mm menubar enable
 ```
 
@@ -148,6 +149,32 @@ By default, `mm ask` uses Apple's on-device model only to understand the questio
 
 ---
 
+## Cloud CLIs
+
+`mm cloud` tracks AWS, Azure, Google Cloud, GitHub, GitLab, Terraform, kubectl, Docker, Vercel, Netlify, Cloudflare, Supabase, Firebase, Fly.io and Stripe. Only the ones you have are listed.
+
+```text
+CLOUD CLIS
+! AWS               2.17.58 → 2.44.10 · own updater
+  → https://awscli.amazonaws.com/AWSCLIV2.pkg
+✓ GitHub            2.108.0 · Homebrew
+
+CLOUD ACCOUNTS
+! AWS               profile acme-prod · account 111122223333 · eu-west-1 · signed in · PRODUCTION
+✓ Azure             me@contoso.test · tenant Contoso · Shop
+```
+
+```bash
+mm cloud versions          # versions only
+mm cloud accounts          # which account, tenant or profile is in use
+mm cloud --check           # also ask each service whether the access still works
+mm cloud update gh         # through the channel that installed it
+```
+
+Accounts come from the files the CLIs keep on your Mac. Those names can reveal your clients, so `mm` never caches, logs or sends them, and the menu extra hides them until you ask.
+
+---
+
 ## Menu extra (macOS)
 
 `mm` sits next to Control Center and shows how many things need attention: filled red for action required, outlined orange for attention, plain when all is well, underlined while a job runs. The panel lists the most serious problem first, each with its own button. English and French.
@@ -158,7 +185,7 @@ mm menubar status
 mm menubar disable
 ```
 
-Requires **Xcode Command Line Tools** (`swiftc`). The window holds the overview, AI agents, storage, Homebrew, security, settings, activity and guide.
+Requires **Xcode Command Line Tools** (`swiftc`). The window holds the overview, AI agents, cloud CLIs, storage, Homebrew, security, settings, activity and guide.
 
 After `git pull`, `make reinstall`, or `brew upgrade mm`, rebuild the extra:
 
@@ -178,10 +205,12 @@ mm menubar disable && mm menubar enable
 | `mm upgrade` | yes | Upgrade formulae. Casks only with `--casks` or `upgrade_casks=true` |
 | `mm agents` | no | Versions of your AI coding agents, and which are outdated or discontinued |
 | `mm agents update <name>\|--all` | yes | Update them through the channel that installed them |
+| `mm cloud` `[versions\|accounts]` | no | Versions of your cloud CLIs, and the account each one uses |
+| `mm cloud update <name>\|--all` | yes | Update them through the channel that installed them |
 | `mm storage` | no | Size of AI agent and developer folders |
 | `mm explain` / `mm ask "…"` | no | Plain-language answers, on-device by default |
 | `mm doctor` | no* | Verbose diagnostics (`brew doctor` is the only Homebrew diagnostic) |
-| `mm security` | no | FileVault, SIP, Gatekeeper, firewall, automatic update policy |
+| `mm security` | no | FileVault, SIP, Gatekeeper, firewall, automatic update policy, AI agent permissions, cloud keys |
 | `mm logs` `[daily\|weekly\|--follow]` | no | Read `~/Library/Logs/mm/` |
 | `mm config` | config file | Show / get / set / reset keys |
 | `mm schedule` | launchd | Enable, disable, reload LaunchAgents |
@@ -225,6 +254,7 @@ disk_warning=80
 disk_critical=90
 time_machine_warning_days=3
 check_agents=true
+check_cloud=true
 weekly_agents=false
 ai_provider=local
 menubar_right=true
