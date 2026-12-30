@@ -116,3 +116,10 @@ setup() {
     [[ -f "$plist" ]] || skip 'menu extra not built'
     [ "$(grep -c "<string>$MM_TEST_VERSION</string>" "$plist")" -eq 2 ]
 }
+
+@test "local snapshot cleanup uses simulated disk readings and tmutil" {
+    [[ "$(uname -s)" == 'Darwin' ]] || skip 'macOS only'
+    swiftc -parse-as-library "$BATS_TEST_DIRNAME/../macos/LocalSnapshots.swift" \
+        "$BATS_TEST_DIRNAME/LocalSnapshotsTests.swift" -o "$BATS_TEST_TMPDIR/check"
+    "$BATS_TEST_TMPDIR/check" "$BATS_TEST_TMPDIR/lock"
+}

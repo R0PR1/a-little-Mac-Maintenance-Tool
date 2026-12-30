@@ -92,6 +92,7 @@
         <tr><td>Weekly agent updates</td><td><strong>Off</strong></td><td>Opt-in: weekly job may run <code>mm agents update --all</code></td></tr>
       </table>
     </div>
+    <p>In Settings → Automation, local Time Machine cleanup is off by default. Enabling it can immediately remove all local restore points on the startup disk if less than 100 GB is free. It checks only while mm is open. The same switch stops future attempts. Check the result there.</p>
     <pre>mm schedule enable daily
 mm schedule enable weekly
 mm config set weekly_upgrade true

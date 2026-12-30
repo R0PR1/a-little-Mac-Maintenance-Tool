@@ -135,6 +135,16 @@ mm menubar disable
 
 Requires **Xcode Command Line Tools** (`swiftc`). The window holds the overview, AI agents, storage, Homebrew, security, settings, activity and guide.
 
+### Optional local Time Machine cleanup
+
+In **mm → Settings → Automation**, enable **Remove local Time Machine snapshots below 100 GB free**. This per-user switch is off by default. Turn it off there to prevent future attempts. Enabling it can immediately remove **all local restore points on the startup disk**. External backups and Time Machine settings are untouched.
+
+The switch uses the current macOS user’s Boolean preference `autoRemoveLocalSnapshots` in `io.mm.extra`. If configured using macOS `defaults`, restart the menu extra to apply it immediately.
+
+While the menu extra runs, it checks at activation and on existing refreshes (including startup and roughly every five minutes). It uses available filesystem blocks on `/`, excluding purgeable estimates. Below 100,000,000,000 bytes it requires a recognized local snapshot, an idle backup and a second low reading before running `/usr/bin/tmutil deletelocalsnapshots /`. Missing or ambiguous data skips cleanup. The CLI alone never triggers it.
+
+Settings shows the current check and last attempt. Even after an error, another attempt requires a reading at or above 100 GB followed by a low reading. Review macOS permissions if access is denied. No elevation or additional scheduled job is used.
+
 After `git pull`, `make reinstall`, or `brew upgrade mm`, rebuild the extra:
 
 ```bash

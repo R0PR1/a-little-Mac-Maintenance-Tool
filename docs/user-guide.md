@@ -38,6 +38,8 @@ Weekly upgrades stay off until you opt in. Cask upgrades stay off unless you pas
 
 In the app: **Settings → Automation**.
 
+In Settings → Automation, local Time Machine cleanup is off by default. Enabling it can immediately remove all local restore points on the startup disk if less than 100 GB is free. It checks only while mm is open. The same switch stops future attempts. Check the result there.
+
 From the terminal:
 
 ```bash
