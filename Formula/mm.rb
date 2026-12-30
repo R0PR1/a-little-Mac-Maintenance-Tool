@@ -12,8 +12,8 @@
 class Mm < Formula
   desc "Tiny macOS health dashboard and safe Homebrew maintenance CLI"
   homepage "https://github.com/R0PR1/a-little-Mac-Maintenance-Tool"
-  url "https://github.com/R0PR1/a-little-Mac-Maintenance-Tool/archive/refs/tags/v0.2.0.tar.gz"
-  sha256 "0b84b89257c1886b28318e7d5f64cb24ab27f7ea16ce899ee1d648e473210277"
+  url "https://github.com/R0PR1/a-little-Mac-Maintenance-Tool/archive/refs/tags/v0.2.1.tar.gz"
+  sha256 "d82fe0a93e33cfa6bef931309f1ef12665d953a525b722939f2967ddab754a89"
   license "MIT"
   head "https://github.com/R0PR1/a-little-Mac-Maintenance-Tool.git", branch: "main"
 
