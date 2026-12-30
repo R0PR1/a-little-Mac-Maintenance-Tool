@@ -244,7 +244,7 @@ struct MainView: View {
         case .security: security
         case .settings: SettingsPage(store: store)
         case .activity: ActivityPage(store: store)
-        case .guide: GuideView(url: URL(fileURLWithPath: store.root + "/docs/user-guide.html"))
+        case .guide: GuideView(url: URL(fileURLWithPath: store.root + "/docs/user-guide.html"), language: tr("en", "fr"))
         }
     }
 
@@ -463,9 +463,18 @@ struct SettingsPage: View {
     var body: some View {
         let settings = store.snapshot?.settings
         let daily = String(format: "%02d:%02d", settings?.dailyHour ?? 9, settings?.dailyMinute ?? 15)
-        let day = Calendar.current.weekdaySymbols[min(6, max(0, settings?.weeklyDay ?? 0))]
+        let day = weekday(settings?.weeklyDay ?? 0)
         let weekly = "\(day) " + String(format: "%02d:%02d", settings?.weeklyHour ?? 10, settings?.weeklyMinute ?? 0)
         Page(title: MmTab.settings.title, subtitle: "") {
+            Picker(tr("Language", "Langue"), selection: Binding(get: { settings?.language ?? "system" }, set: { choice in
+                store.snapshot?.settings.language = choice
+                store.set("language", choice)
+            })) {
+                Text(tr("Same as macOS", "Comme macOS")).tag("system")
+                Text("English").tag("en")
+                Text("Français").tag("fr")
+            }.fixedSize()
+            Divider()
             Text(tr("Menu bar", "Barre des menus")).font(.headline)
             toggle(tr("Keep mm on the right", "Garder mm à droite"),
                    tr("Next to Control Center. Turn off to place it yourself with ⌘ and drag.", "À côté du Centre de contrôle. Désactive pour le placer toi-même avec ⌘ et glisser."),
@@ -505,7 +514,7 @@ struct SettingsPage: View {
                 Text(tr("This Mac (private)", "Ce Mac (privé)")).tag("local")
                 Text("Claude").tag("claude")
                 Text("Codex").tag("codex")
-            }.frame(maxWidth: 300)
+            }.fixedSize()
         }
     }
 }
@@ -532,14 +541,20 @@ struct ActivityPage: View {
 
 struct GuideView: NSViewRepresentable {
     var url: URL
+    var language: String
+
+    /// The page holds both languages and shows the one after the #.
+    private var page: URL { URL(string: url.absoluteString + "#" + language) ?? url }
 
     func makeNSView(context: Context) -> WKWebView {
         let web = WKWebView()
-        web.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
+        web.loadFileURL(page, allowingReadAccessTo: url.deletingLastPathComponent())
         return web
     }
 
-    func updateNSView(_ view: WKWebView, context: Context) {}
+    func updateNSView(_ view: WKWebView, context: Context) {
+        if view.url != page { view.loadFileURL(page, allowingReadAccessTo: url.deletingLastPathComponent()) }
+    }
 }
 
 // MARK: - `mm-extra --render status.json folder`: screens as PNG, for the docs

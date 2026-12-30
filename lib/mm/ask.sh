@@ -198,7 +198,10 @@ Answer in $language."
 }
 
 mm_ask_language() {
-    case "$(defaults read -g AppleLocale 2>/dev/null || true)" in
+    local language
+    language="$(mm_config_get language)"
+    [[ "$language" != 'system' ]] || language="$(defaults read -g AppleLocale 2>/dev/null || true)"
+    case "$language" in
         fr*) printf 'French' ;;
         *) printf 'English' ;;
     esac

@@ -220,7 +220,7 @@ mm_json_settings() {
     weekly_day="$(mm_config_get weekly_day)"
     weekly_hour="$(mm_config_get weekly_hour)"
     weekly_minute="$(mm_config_get weekly_minute)"
-    printf '{"daily_enabled":%s,"weekly_enabled":%s,"weekly_upgrade":%s,"upgrade_casks":%s,"daily_hour":%s,"daily_minute":%s,"weekly_day":%s,"weekly_hour":%s,"weekly_minute":%s,"weekly_agents":%s,"menubar_right":%s,"ai_provider":%s}' \
+    printf '{"daily_enabled":%s,"weekly_enabled":%s,"weekly_upgrade":%s,"upgrade_casks":%s,"daily_hour":%s,"daily_minute":%s,"weekly_day":%s,"weekly_hour":%s,"weekly_minute":%s,"weekly_agents":%s,"menubar_right":%s,"ai_provider":%s,"language":%s}' \
         "$(mm_json_bool "$daily_enabled")" \
         "$(mm_json_bool "$weekly_enabled")" \
         "$(mm_json_bool "$weekly_upgrade")" \
@@ -232,7 +232,8 @@ mm_json_settings() {
         "$((10#$weekly_minute))" \
         "$(mm_json_bool "$(mm_config_get weekly_agents)")" \
         "$(mm_json_bool "$(mm_config_get menubar_right)")" \
-        "$(mm_json_str "$(mm_config_get ai_provider)")"
+        "$(mm_json_str "$(mm_config_get ai_provider)")" \
+        "$(mm_json_str "$(mm_config_get language)")"
 }
 
 mm_status_json() {

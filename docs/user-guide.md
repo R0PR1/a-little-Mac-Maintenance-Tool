@@ -15,6 +15,10 @@ Click it for the panel. The most serious problem comes first, and each one has a
 
 `mm` stays just left of Control Center. To place it yourself, turn off **Keep mm on the right** in Settings, then hold ⌘ and drag it.
 
+## Language
+
+The menu extra, its guide and AI answers follow the language of macOS. To pick English or French, open **Settings → Language**, or run `mm config set language fr`. The terminal output stays in English.
+
 ## AI agents
 
 mm compares each installed agent with its latest version and warns when one is discontinued. Updates go through Homebrew, npm or the agent's own updater, whichever installed it. An agent that is running is skipped.

@@ -24,12 +24,13 @@ check_cloud=true
 weekly_agents=false
 ai_provider=local
 menubar_right=true
+language=system
 EOF_DEFAULTS
 }
 
 mm_config_allowed_key() {
     case "$1" in
-        daily_enabled|daily_hour|daily_minute|weekly_enabled|weekly_day|weekly_hour|weekly_minute|weekly_upgrade|upgrade_casks|cleanup|check_macos|check_battery|check_time_machine|check_thermal|disk_warning|disk_critical|time_machine_warning_days|check_agents|check_cloud|weekly_agents|ai_provider|menubar_right)
+        daily_enabled|daily_hour|daily_minute|weekly_enabled|weekly_day|weekly_hour|weekly_minute|weekly_upgrade|upgrade_casks|cleanup|check_macos|check_battery|check_time_machine|check_thermal|disk_warning|disk_critical|time_machine_warning_days|check_agents|check_cloud|weekly_agents|ai_provider|menubar_right|language)
             return 0
             ;;
         *)
@@ -65,6 +66,9 @@ mm_config_kind() {
             ;;
         ai_provider)
             printf 'provider\n'
+            ;;
+        language)
+            printf 'language\n'
             ;;
         *)
             return 1
@@ -123,6 +127,12 @@ mm_config_validate() {
         provider)
             [[ "$value" == 'local' || "$value" == 'claude' || "$value" == 'codex' ]] || {
                 mm_error "Invalid provider for $key: $value (local, claude or codex)"
+                return 2
+            }
+            ;;
+        language)
+            [[ "$value" == 'system' || "$value" == 'en' || "$value" == 'fr' ]] || {
+                mm_error "Invalid language: $value (system, en or fr)"
                 return 2
             }
             ;;
