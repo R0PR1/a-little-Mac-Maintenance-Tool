@@ -472,6 +472,23 @@ struct SettingsPage: View {
                    \.menubarRight, setting("menubar_right"))
             Divider()
             Text(tr("Automation", "Automatisation")).font(.headline)
+            Toggle(isOn: Binding(get: { store.cleanup.enabled }, set: { enabled in
+                store.cleanup.enabled = enabled
+                store.cleanupStatus = ""
+                store.checkSnapshots()
+            })) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(tr("Remove local Time Machine snapshots below 100 GB free",
+                            "Supprimer les instantanés locaux Time Machine sous 100 Go libres"))
+                    Text(tr("While mm is open, including on activation. Local restore points on the startup disk will be lost.",
+                            "Tant que mm est ouvert, dès l’activation. Les points de restauration locaux du disque de démarrage seront perdus."))
+                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Text(store.cleanup.enabled ? store.cleanupStatus : tr("Off", "Désactivé")).font(.caption)
+                    if let result = store.cleanup.lastResult {
+                        Text(result).font(.caption).textSelection(.enabled)
+                    }
+                }
+            }
             toggle(tr("Daily check, \(daily)", "Contrôle quotidien, \(daily)"), tr("Looks for updates, installs nothing", "Cherche les mises à jour, n'installe rien"),
                    \.dailyEnabled) { store.schedule("daily", $0) }
             toggle(tr("Weekly job, \(weekly)", "Tâche hebdomadaire, \(weekly)"), "", \.weeklyEnabled) { store.schedule("weekly", $0) }

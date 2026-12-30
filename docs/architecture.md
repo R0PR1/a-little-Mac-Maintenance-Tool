@@ -21,7 +21,7 @@ bin/mm
   └─ self_update.sh   Homebrew vs git vs standalone
 ```
 
-The macOS menu extra lives in `macos/` and is built by `scripts/build-menubar.sh`: `MmExtra.swift` (data, jobs, menu bar item), `MmWindows.swift` (SwiftUI panel and window) and `MmAsk.swift` (on-device model). It never decides anything: it shows `mm status --json` and runs `mm` commands. `mm-extra --render status.json folder` writes every screen as PNG.
+The macOS menu extra lives in `macos/` and is built by `scripts/build-menubar.sh`: `MmExtra.swift` (data, jobs, menu bar item), `MmWindows.swift` (SwiftUI panel and window) and `MmAsk.swift` (on-device model). It shows `mm status --json` and runs `mm` commands. Separately, the opt-in `LocalSnapshots.swift` check runs on a utility queue at menu refresh and activation. It uses UserDefaults for consent and the low-space latch, plus an exclusive file lock across instances. `mm-extra --render status.json folder` writes every screen as PNG.
 
 ## Installation
 

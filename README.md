@@ -35,7 +35,7 @@ Most “Mac maintenance” tools either do too much, or they hide mutations behi
 
 | Promise | What that means |
 | --- | --- |
-| **Safe by default** | `mm` never upgrades anything on its own, never calls `sudo`, never deletes user files. |
+| **Safe by default** | `mm` never upgrades anything on its own, never calls `sudo`, never deletes user files. One opt-in switch can remove local Time Machine snapshots when the disk is nearly full. |
 | **Explicit upgrades** | `mm update` reports. `mm upgrade` mutates. Weekly upgrades are **off** until you opt in. |
 | **macOS-native** | `launchd`, menu extra AppKit, `pmset`, `tmutil`, `fdesetup` — not cron, not a black-box cleaner. |
 | **Private** | Results stay on your Mac. `mm ask` and `mm explain` send them only if you choose Claude or Codex, and show the exact text first. |
@@ -194,6 +194,16 @@ After `git pull`, `make reinstall`, or `brew upgrade mm`, rebuild the extra:
 mm menubar disable && mm menubar enable
 ```
 
+### Optional local Time Machine cleanup
+
+In **mm → Settings → Automation**, enable **Remove local Time Machine snapshots below 100 GB free**. This per-user switch is off by default. Turn it off there to prevent future attempts. Enabling it can immediately remove **all local restore points on the startup disk**. External backups and Time Machine settings are untouched.
+
+The switch uses the current macOS user’s Boolean preference `autoRemoveLocalSnapshots` in `io.mm.extra`. If configured using macOS `defaults`, restart the menu extra to apply it immediately.
+
+While the menu extra runs, it checks at activation and on existing refreshes (including startup and roughly every five minutes). It uses available filesystem blocks on `/`, excluding purgeable estimates. Below 100,000,000,000 bytes it requires a recognized local snapshot, an idle backup and a second low reading before running `/usr/bin/tmutil deletelocalsnapshots /`. Missing or ambiguous data skips cleanup. The CLI alone never triggers it.
+
+Settings shows the current check and last attempt. Even after an error, another attempt requires a reading at or above 100 GB followed by a low reading. Review macOS permissions if access is denied. No elevation or additional scheduled job is used.
+
 ---
 
 ## Commands
@@ -335,6 +345,7 @@ Read [CURSOR.md](CURSOR.md) before changing behavior. Architecture notes live in
 
 - No implicit `sudo`
 - No deleting `~/Documents`, caches, or Trash
+- Local Time Machine snapshots are removed only if you turn that switch on
 - No cask upgrades unless you ask
 - No weekly upgrades unless you opt in
 - Tests inject `brew`, `launchctl`, `tmutil`, `fdesetup`, … via `PATH`

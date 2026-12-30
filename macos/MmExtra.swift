@@ -285,6 +285,25 @@ final class MmStore: ObservableObject {
     @Published var error: String?
 
     var showWindow: () -> Void = {}
+    let cleanup = LocalSnapshots(defaults: .standard, measure: LocalSnapshots.freeBytes,
+                                 run: LocalSnapshots.tmutil,
+                                 lock: FileManager.default.temporaryDirectory.appendingPathComponent("io.mm.extra.snapshots.lock"))
+    @Published var cleanupStatus = ""
+    private var checkingSnapshots = false
+
+    func checkSnapshots() {
+        guard cleanup.enabled, !checkingSnapshots else { return }
+        checkingSnapshots = true
+        cleanupStatus = tr("Checking…", "Vérification…")
+        DispatchQueue.global(qos: .utility).async { [self] in
+            let status = cleanup.check()
+            DispatchQueue.main.async { [self] in
+                checkingSnapshots = false
+                cleanupStatus = cleanup.enabled ? status : ""
+            }
+        }
+    }
+
     private var refreshing = false
     private var refreshAgain = false
 
@@ -337,6 +356,7 @@ final class MmStore: ObservableObject {
             return
         }
         refreshing = true
+        checkSnapshots()
         run(["status", "--json"]) { [self] _ in
             refreshing = false
             loadCache()

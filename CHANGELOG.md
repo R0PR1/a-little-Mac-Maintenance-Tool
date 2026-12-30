@@ -8,6 +8,7 @@
 - `mm agents fix` and `mm cloud fix` run the Homebrew or npm command that mm shows, and the menu extra has a **Run…** button next to it
 - **Cloud** page in the menu extra, with accounts hidden until you ask
 - The guide in the menu extra follows the look of the app, in light and dark
+- Opt-in switch in the menu extra to remove local Time Machine snapshots when less than 100 GB is free. It is off by default, and external backups are untouched
 - Fixed: one package from an untrusted Homebrew tap hid the latest version of all the others
 - Fixed: `mm agents update` started an agent that has no updater instead of saying so
 

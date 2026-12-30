@@ -110,10 +110,17 @@ mm schedule status</pre>
     </section>
 
     <section>
+      <h2>Local Time Machine snapshots</h2>
+      <p>In <strong>Settings</strong>, a switch lets mm remove them when less than 100 GB is free. It is off by default, and mm checks only while it is open.</p>
+      <p>Turning it on can immediately remove <strong>all local restore points</strong> of the startup disk. Your external backups are untouched. Settings shows the last result.</p>
+    </section>
+
+    <section>
       <h2>Safety</h2>
       <ul>
         <li>No implicit <code>sudo</code></li>
         <li>No deleting user files</li>
+        <li>Local Time Machine snapshots are removed only if you turn that switch on</li>
         <li><code>status</code>, <code>doctor</code>, <code>security</code>, <code>logs</code> and <code>version</code> only read</li>
         <li>Updates only when you ask, or through a weekly job you turned on</li>
       </ul>
