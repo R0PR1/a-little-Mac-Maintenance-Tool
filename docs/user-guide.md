@@ -53,6 +53,7 @@ mm schedule status
 
 - No implicit `sudo`
 - No deleting user files or caches
+- Local Time Machine snapshots are removed only if you turn that switch on
 - `mm` / `mm status` / `mm doctor` / `mm security` / `mm logs` / `mm version` are read-only
 - Package upgrades only via `mm upgrade` or the weekly opt-in
 - Agent updates only via `mm agents update` or their own weekly opt-in

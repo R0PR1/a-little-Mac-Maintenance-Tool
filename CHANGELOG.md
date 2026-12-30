@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Opt-in switch in the menu extra to remove local Time Machine snapshots when less than 100 GB is free. It is off by default, and external backups are untouched
+
 ## 0.2.1
 
 - Fixed: `mm agents update` did not notice that Hermes was running, and could update it while in use
