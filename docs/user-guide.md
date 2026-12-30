@@ -21,7 +21,7 @@ mm compares each installed agent with its latest version and warns when one is d
 
 ## Cloud CLIs
 
-mm compares AWS, Azure, Google Cloud, GitHub, Terraform and other cloud tools with their latest version. When it cannot update one itself, it shows what to do. **Show** lists the account, tenant or profile each tool uses, and makes production stand out. mm reads these names when you ask, and never stores them or gives them to an AI.
+mm compares AWS, Azure, Google Cloud, GitHub, Terraform and other cloud tools with their latest version. When a plain update is not enough, it shows the command, and **Run…** launches it after you confirm. **Show** lists the account, tenant or profile each tool uses, and makes production stand out. mm reads these names when you ask, and never stores them or gives them to an AI.
 
 ## Ask mm
 
@@ -57,7 +57,7 @@ mm schedule status
 - No deleting user files or caches
 - `mm` / `mm status` / `mm doctor` / `mm security` / `mm logs` / `mm version` are read-only
 - Package upgrades only via `mm upgrade` or the weekly opt-in
-- Cloud CLI updates only via `mm cloud update`
+- Cloud CLI updates only via `mm cloud update` or `mm cloud fix`
 - Agent updates only via `mm agents update` or their own weekly opt-in
 
 ## Config and logs

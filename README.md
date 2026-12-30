@@ -169,6 +169,7 @@ mm cloud versions          # versions only
 mm cloud accounts          # which account, tenant or profile is in use
 mm cloud --check           # also ask each service whether the access still works
 mm cloud update gh         # through the channel that installed it
+mm cloud fix az            # run the command mm shows when a plain update is not enough
 ```
 
 Accounts come from the files the CLIs keep on your Mac. Those names can reveal your clients, so `mm` never caches, logs or sends them, and the menu extra hides them until you ask.
@@ -207,6 +208,7 @@ mm menubar disable && mm menubar enable
 | `mm agents update <name>\|--all` | yes | Update them through the channel that installed them |
 | `mm cloud` `[versions\|accounts]` | no | Versions of your cloud CLIs, and the account each one uses |
 | `mm cloud update <name>\|--all` | yes | Update them through the channel that installed them |
+| `mm agents fix <name>` / `mm cloud fix <name>` | yes | Run the command mm shows, such as moving to a new package |
 | `mm storage` | no | Size of AI agent and developer folders |
 | `mm explain` / `mm ask "…"` | no | Plain-language answers, on-device by default |
 | `mm doctor` | no* | Verbose diagnostics (`brew doctor` is the only Homebrew diagnostic) |

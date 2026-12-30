@@ -400,6 +400,13 @@ final class MmStore: ObservableObject {
         start(tr("Updating \(agent.label)", "Mise à jour de \(agent.label)"), [command, "update", agent.id])
     }
 
+    /// mm works out the command again before running it, so only the name is passed.
+    func fix(_ agent: Agent, _ command: String) {
+        guard confirm(tr("Run this command?", "Lancer cette commande ?"),
+                      agent.todo.replacingOccurrences(of: " && ", with: "\n"), tr("Run", "Lancer")) else { return }
+        start(agent.label, [command, "fix", agent.id])
+    }
+
     /// Account names can reveal clients: they stay in memory, only while they are shown.
     func showAccounts() {
         var text = ""

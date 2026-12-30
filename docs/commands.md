@@ -31,11 +31,13 @@ Lists Claude Code, Codex, Gemini CLI, Cursor Agent, Antigravity, Hermes and Olla
 
 `mm agents update <name>|--all [--force]` updates through the channel that installed the agent: Homebrew, npm, or its own updater. An agent that is running is skipped unless you add `--force`. A discontinued agent is never updated.
 
+`mm agents fix <name>` runs the command shown for a discontinued agent: install its replacement or, once that is there, remove the old one.
+
 ## `mm cloud`
 
 Lists the cloud CLIs you have, then the account each one uses. `mm cloud versions` and `mm cloud accounts` print one part only. The dashboard reuses the versions, which the daily check refreshes.
 
-`mm cloud update <name>|--all [--force]` works like `mm agents update`. When an update needs an administrator password or a move to another package, `mm` prints what to do and runs nothing. A CLI that comes with an app, such as Docker with OrbStack, is updated with that app.
+`mm cloud update <name>|--all [--force]` works like `mm agents update`. When an update needs an administrator password or a move to another package, `mm` prints what to do and runs nothing. `mm cloud fix <name>` then runs the printed command. It only accepts `brew` and `npm` steps, works them out again first, stops at the first failure and says how to finish. A download is left to you. A CLI that comes with an app, such as Docker with OrbStack, is updated with that app.
 
 `mm cloud accounts` reads the local files of AWS, Azure, Google Cloud, GitHub, Terraform, kubectl, Docker and Stripe:
 

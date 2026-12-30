@@ -272,6 +272,11 @@ mm_cloud_command() {
             mm_run_locked cloud mm_tools_update cloud "$@"
             return
             ;;
+        fix)
+            shift
+            mm_run_locked cloud mm_tools_fix cloud "$@"
+            return
+            ;;
         versions|accounts)
             action="$1"
             shift
@@ -282,7 +287,7 @@ mm_cloud_command() {
             all:--check|accounts:--check) verify=1 ;;
             accounts:--json) json=1 ;;
             *)
-                mm_error 'Usage: mm cloud [--check] | versions | accounts [--check] [--json] | update <name>|--all [--force]'
+                mm_error 'Usage: mm cloud [--check] | versions | accounts [--check] [--json] | update <name>|--all [--force] | fix <name>'
                 return 64
                 ;;
         esac

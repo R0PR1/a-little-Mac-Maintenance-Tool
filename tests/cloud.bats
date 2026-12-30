@@ -28,6 +28,7 @@ setup() {
     cat > "$bin/brew" <<'MOCK'
 #!/usr/bin/env bash
 printf 'brew %s\n' "$*" >> "$MM_MOCK_LOG"
+[[ "$1" != "${MM_MOCK_BREW_FAIL:-}" ]] || exit 1
 [[ "$1" == info ]] || exit 0
 if [[ "$2" == --cask ]]; then
     echo '==> azure-cli (Azure CLI): 2.94.1 (Cask)'
@@ -64,7 +65,7 @@ aws_profiles() {
     run "$MM_BIN" cloud versions
     [ "$status" -eq 1 ]
     [[ "$output" == *"! AWS"*"2.17.58 → 2.44.9"*"AWSCLIV2.pkg"* ]]
-    [[ "$output" == *"! Azure"*"2.90.0 → 2.94.1"*"brew uninstall azure-cli && brew install --cask azure-cli"* ]]
+    [[ "$output" == *"! Azure"*"2.90.0 → 2.94.1"*"brew fetch --cask azure-cli && brew uninstall --formula azure-cli && brew install --cask azure-cli"* ]]
     [[ "$output" == *"✓ GitHub"*"2.108.0"* ]]
     [[ "$output" == *"· Terraform"*"latest version unknown"*"brew trust --formula hashicorp/tap/terraform"* ]]
     [[ "$output" == *"✓ Kubernetes"*"1.33.9 · updated with OrbStack"* ]]
@@ -79,6 +80,33 @@ aws_profiles() {
     run "$MM_BIN" cloud update kubectl
     [[ "$output" == *"Update OrbStack instead"* ]]
     ! grep -Eq '^brew (upgrade|install|uninstall|trust)|^aws$|^az upgrade' "$MM_MOCK_LOG"
+}
+
+@test "cloud fix runs the printed steps in order and stops at a failure" {
+    run "$MM_BIN" cloud fix az
+    [ "$status" -eq 0 ]
+    [ "$(grep -E '^brew (fetch|uninstall|install)' "$MM_MOCK_LOG" | tr '\n' ';')" = \
+        'brew fetch --cask azure-cli;brew uninstall --formula azure-cli;brew install --cask azure-cli;' ]
+    : > "$MM_MOCK_LOG"
+    MM_MOCK_BREW_FAIL=fetch run "$MM_BIN" cloud fix az
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"To finish in Terminal"*"brew fetch --cask azure-cli && "* ]]
+    ! grep -Eq '^brew (uninstall|install)' "$MM_MOCK_LOG"
+    run "$MM_BIN" cloud fix terraform
+    grep -q '^brew trust --formula hashicorp/tap/terraform$' "$MM_MOCK_LOG"
+}
+
+@test "cloud fix runs nothing for a download, a current CLI, a working one or a forged cache" {
+    run "$MM_BIN" cloud fix aws
+    [[ "$output" == *"Nothing to run for AWS"*"AWSCLIV2.pkg"* ]]
+    printf '1\ngh|GitHub|1|2|formula|gh|outdated|x|1||brew uninstall gh\n' > "$HOME/Library/Caches/mm/cloud"
+    run "$MM_BIN" cloud fix gh
+    [[ "$output" == *"Nothing to run for GitHub"* ]]
+    MM_MOCK_PGREP=0 run "$MM_BIN" cloud fix az
+    [ "$status" -eq 1 ]
+    run "$MM_BIN" cloud fix
+    [ "$status" -eq 64 ]
+    ! grep -Eq '^brew (fetch|uninstall|install)' "$MM_MOCK_LOG"
 }
 
 @test "cloud update uses Homebrew, and skips a CLI that is working" {

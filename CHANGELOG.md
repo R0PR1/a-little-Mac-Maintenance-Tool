@@ -5,6 +5,7 @@
 - `mm cloud` for AWS, Azure, Google Cloud, GitHub, GitLab, Terraform, kubectl, Docker, Vercel, Netlify, Cloudflare, Supabase, Firebase, Fly.io and Stripe: versions, updates, and what to do when mm cannot update a tool itself
 - `mm cloud accounts` shows the account, tenant or profile each cloud CLI uses, and makes production stand out. These names are never cached, logged or given to an AI
 - `mm security` flags permanent AWS keys in plain text and login files that other accounts of the Mac can read
+- `mm agents fix` and `mm cloud fix` run the Homebrew or npm command that mm shows, and the menu extra has a **Run…** button next to it
 - **Cloud** page in the menu extra, with accounts hidden until you ask
 - Fixed: one package from an untrusted Homebrew tap hid the latest version of all the others
 - Fixed: `mm agents update` started an agent that has no updater instead of saying so

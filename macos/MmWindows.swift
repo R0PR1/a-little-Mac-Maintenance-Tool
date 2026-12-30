@@ -294,7 +294,7 @@ struct MainView: View {
                         Text(["cask": "Homebrew", "formula": "Homebrew", "npm": "npm", "app": agent.package][agent.channel] ?? tr("Own updater", "Autonome"))
                             .foregroundStyle(.secondary)
                         switch agent.state {
-                        case "outdated" where !agent.todo.isEmpty: Text(tr("Do it yourself, see below", "À faire toi-même, voir plus bas"))
+                        case "outdated" where !agent.todo.isEmpty: Text(tr("See below", "Voir plus bas"))
                         case "outdated":
                             Button(tr("Update…", "Mettre à jour…")) { store.updateAgent(agent, tab.rawValue) }.controlSize(.small).disabled(store.running != nil)
                         case "ok": Text(tr("Up to date", "À jour")).foregroundStyle(.secondary)
@@ -305,32 +305,19 @@ struct MainView: View {
                     }
                 }
             }
-            ForEach((table?.items ?? []).filter { $0.state == "unsupported" && !$0.replacement.isEmpty }) { agent in
+            ForEach((table?.items ?? []).filter { !["ok", "bundled"].contains($0.state) && !($0.todo + $0.replacement).isEmpty }) { agent in
                 VStack(alignment: .leading, spacing: 4) {
-                    if agent.replacement.hasSuffix(", already installed") {
-                        let name = agent.replacement.replacingOccurrences(of: ", already installed", with: "")
-                        Text(tr("\(name) replaces \(agent.label) and is already installed. To remove \(agent.label), run this in Terminal:",
-                                "\(name) remplace \(agent.label) et est déjà installé. Pour retirer \(agent.label), lance ceci dans le Terminal :"))
-                        Text(agent.channel == "npm" ? "npm uninstall --global \(agent.package)" : "brew uninstall \(agent.package)")
-                            .font(.body.monospaced()).textSelection(.enabled)
-                    } else {
-                        Text(tr("To replace \(agent.label), run this in Terminal:", "Pour remplacer \(agent.label), lance ceci dans le Terminal :"))
-                        Text(agent.replacement).font(.body.monospaced()).textSelection(.enabled)
-                    }
-                }
-            }
-            ForEach((table?.items ?? []).filter { !$0.todo.isEmpty && $0.state != "ok" && $0.state != "unsupported" }) { agent in
-                VStack(alignment: .leading, spacing: 4) {
+                    Text(explanation(agent))
                     if let page = URL(string: agent.todo), page.scheme == "https" {
-                        Text(tr("\(agent.label) installs with an administrator password. Download it, then open the file:",
-                                "\(agent.label) s'installe avec un mot de passe administrateur. Télécharge-le, puis ouvre le fichier :"))
                         Link(agent.todo, destination: page)
                     } else {
-                        Text(agent.state == "outdated"
-                            ? tr("To update \(agent.label), run this in Terminal:", "Pour mettre à jour \(agent.label), lance ceci dans le Terminal :")
-                            : tr("Homebrew does not trust the source of \(agent.label), so its updates are hidden. To allow it, run this in Terminal:",
-                                 "Homebrew n'approuve pas la source de \(agent.label) et masque donc ses mises à jour. Pour l'autoriser, lance ceci dans le Terminal :"))
-                        Text(agent.todo).font(.body.monospaced()).textSelection(.enabled)
+                        HStack(alignment: .firstTextBaseline, spacing: 12) {
+                            Text(agent.todo.isEmpty ? agent.replacement : agent.todo).font(.body.monospaced()).textSelection(.enabled)
+                                .fixedSize(horizontal: false, vertical: true)
+                            if !agent.todo.isEmpty {
+                                Button(tr("Run…", "Lancer…")) { store.fix(agent, tab.rawValue) }.controlSize(.small).disabled(store.running != nil)
+                            }
+                        }
                     }
                 }
             }
@@ -338,6 +325,25 @@ struct MainView: View {
                 store.start(tr("Checking versions", "Vérification des versions"), tab == .cloud ? ["cloud", "versions"] : [tab.rawValue], show: false)
             }.disabled(store.running != nil)
             if tab == .cloud { accounts }
+        }
+    }
+
+    private func explanation(_ agent: Agent) -> String {
+        let installed = ", already installed"
+        if agent.todo.hasPrefix("https://") {
+            return tr("\(agent.label) installs with an administrator password. Download it, then open the file:",
+                      "\(agent.label) s'installe avec un mot de passe administrateur. Télécharge-le, puis ouvre le fichier :")
+        }
+        if agent.replacement.hasSuffix(installed) {
+            let name = agent.replacement.dropLast(installed.count)
+            return tr("\(name) replaces \(agent.label) and is already installed. To remove \(agent.label):",
+                      "\(name) remplace \(agent.label) et est déjà installé. Pour retirer \(agent.label) :")
+        }
+        switch agent.state {
+        case "unsupported": return tr("To install what replaces \(agent.label):", "Pour installer ce qui remplace \(agent.label) :")
+        case "outdated": return tr("\(agent.label) has moved within Homebrew. To update it:", "\(agent.label) a changé de place dans Homebrew. Pour le mettre à jour :")
+        default: return tr("Homebrew does not trust the source of \(agent.label), so its updates are hidden. To allow it:",
+                           "Homebrew n'approuve pas la source de \(agent.label) et masque donc ses mises à jour. Pour l'autoriser :")
         }
     }
 

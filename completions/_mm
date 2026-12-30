@@ -70,12 +70,12 @@ _mm() {
           _arguments '1:subcommand:($menubar_cmds)'
           ;;
         agents)
-          _arguments '1:subcommand:(update)' \
+          _arguments '1:subcommand:(update fix)' \
             '2:agent:(claude codex gemini cursor agy hermes ollama --all)' \
             '--force[Update even if the agent is running]'
           ;;
         cloud)
-          _arguments '1:subcommand:(versions accounts update)' \
+          _arguments '1:subcommand:(versions accounts update fix)' \
             '2:tool:(aws az gcloud gh glab terraform kubectl docker vercel netlify wrangler supabase firebase fly stripe --all)' \
             '--check[Ask each service whether the access still works]'
           ;;

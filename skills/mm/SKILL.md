@@ -23,7 +23,7 @@ Other read-only commands: `mm agents` and `mm cloud versions` (about 5 seconds e
 
 ## Rules
 
-- `mm update` only refreshes Homebrew metadata. `mm upgrade`, `mm agents update`, `mm cloud update`, `mm schedule` and `mm config set` change the Mac: ask the user before running any of them.
+- `mm update` only refreshes Homebrew metadata. `mm upgrade`, `mm agents update`, `mm cloud update`, `mm agents fix`, `mm cloud fix`, `mm schedule` and `mm config set` change the Mac: ask the user before running any of them.
 - `mm cloud` and `mm cloud accounts` print account names that can reveal clients. Run them only if the user asks which account is in use.
 - Do not use `mm agents update --force`. It can replace an agent that is working, including you.
 - `mm` never deletes files. Do not delete anything `mm storage` lists without the user's explicit agreement.

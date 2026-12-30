@@ -97,7 +97,9 @@ mm_tool_manual() {
     case "$channel" in
         formula:*)
             if [[ "$reference" == cask:* ]]; then
-                printf 'brew uninstall %s && brew install --cask %s\n' "$name" "${reference#*:}"
+                # Download first: a failed download must not leave the user without the tool.
+                printf 'brew fetch --cask %s && brew uninstall --formula %s && brew install --cask %s\n' \
+                    "${reference#*:}" "$name" "${reference#*:}"
                 return 0
             fi
             refused="$(printf '%s\n' "$info" | sed -n "s|.*Refusing to load formula \([^ ]*/$name\) from untrusted tap.*|\1|p" | head -n 1)"
@@ -192,6 +194,13 @@ mm_tools_scan() {
             # Say so when the replacement Homebrew suggests is already here.
             if [[ -n "$replacement" && "$found" == *"|cask:${replacement##* }|"* ]]; then
                 replacement="$(printf '%s' "$found" | grep -F "|cask:${replacement##* }|" | head -n 1 | cut -d'|' -f2), already installed"
+            fi
+            if [[ "$state" == 'unsupported' ]]; then
+                case "$kind:$replacement" in
+                    npm:*', already installed') manual="npm uninstall --global $name" ;;
+                    *', already installed') manual="brew uninstall --$kind $name" ;;
+                    *:'brew install '*) manual="$replacement" ;;
+                esac
             fi
             printf '%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s\n' "$id" "$label" "$version" "$latest" \
                 "$kind" "$name" "$state" "$path" "$copies" "$replacement" "$manual"
@@ -317,6 +326,7 @@ mm_tool_update_one() {
     if [[ -n "$manual" ]]; then
         mm_warn "mm cannot update $label by itself. Do this:"
         mm_hint "$manual"
+        [[ "$manual" != 'brew '* ]] || mm_hint "or let mm run it: mm $group fix $id"
         return 1
     fi
     if [[ "$force" -ne 1 ]] && mm_agent_running "$command"; then
@@ -344,6 +354,64 @@ mm_tool_update_one() {
         return 1
     fi
     mm_ok "$label $version → $after"
+}
+
+# Runs the steps of mm_tool_manual, stopping at the first failure. Only brew and
+# npm are accepted, and nothing goes through a shell.
+mm_tool_run_steps() {
+    local rest="$1" step
+    local -a words
+    while [[ -n "$rest" ]]; do
+        step="${rest%% && *}"
+        IFS=' ' read -r -a words <<<"$step"
+        mm_info "$step"
+        case "${words[0]}" in
+            # Moving a package must not remove what its new version needs.
+            brew) HOMEBREW_NO_AUTOREMOVE=1 mm_brew "${words[@]:1}" </dev/null ;;
+            npm) npm "${words[@]:1}" </dev/null ;;
+            *) false ;;
+        esac || {
+            mm_error 'This step failed; see the output above. To finish in Terminal:'
+            mm_hint "$rest"
+            return 2
+        }
+        [[ "$rest" == *' && '* ]] || return 0
+        rest="${rest#* && }"
+    done
+}
+
+mm_tools_fix() {
+    local group="$1" id="${2:-}" row label state manual command
+    local search_path
+    search_path="$(mm_agents_path)"
+    local PATH="$search_path"
+    if [[ -z "$id" || $# -gt 2 ]]; then
+        mm_error "Usage: mm $group fix <name>"
+        return 64
+    fi
+
+    # Scan again: never run a command read from an old cache file.
+    mm_tools_scan "$group"
+    row="$(awk -F'|' -v id="$id" 'NR > 1 && $1 == id { print; exit }' "$MM_CACHE_DIR/$group")"
+    if [[ -z "$row" ]]; then
+        mm_error "Not installed: $id"
+        return 2
+    fi
+    IFS='|' read -r _ label _ _ _ _ state _ _ _ manual <<<"$row"
+    if [[ "$state" == 'ok' || ( "$manual" != 'brew '* && "$manual" != 'npm '* ) ]]; then
+        mm_info "Nothing to run for $label."
+        [[ "$manual" != https://* || "$state" == 'ok' ]] || mm_hint "$manual"
+        return 0
+    fi
+    command="$("mm_${group}_catalog" | awk -F'|' -v id="$id" '$1 == id { print $3 }')"
+    if mm_agent_running "$command"; then
+        mm_warn "$label is running, skipped. Quit it first."
+        return 1
+    fi
+    mm_section "$label"
+    mm_tool_run_steps "$manual" || return
+    mm_tools_scan "$group"
+    mm_ok "$label done"
 }
 
 mm_tools_update() {
@@ -399,8 +467,12 @@ mm_agents_command() {
             shift
             mm_run_locked agents mm_agents_update "$@"
             ;;
+        fix)
+            shift
+            mm_run_locked agents mm_tools_fix agents "$@"
+            ;;
         *)
-            mm_error 'Usage: mm agents [update <name>|--all [--force]]'
+            mm_error 'Usage: mm agents [update <name>|--all [--force] | fix <name>]'
             return 64
             ;;
     esac

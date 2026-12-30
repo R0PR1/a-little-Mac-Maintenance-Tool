@@ -51,7 +51,7 @@ Homebrew installs via [`Formula/mm.rb`](../Formula/mm.rb): a wrapper in `#{prefi
 - Status, doctor, security, logs, and version never mutate packages or security settings.
 - `mm upgrade` is the only public command that upgrades formulae.
 - `mm agents update` is the only command that updates AI agents; weekly runs need `weekly_agents=true`.
-- `mm cloud update` is the only command that updates cloud CLIs. Account names are printed, never stored or sent.
+- `mm cloud update` and `mm cloud fix` are the only commands that change cloud CLIs. `fix` runs only `brew` and `npm` steps that mm built itself. Account names are printed, never stored or sent.
 - `mm ask` sends nothing to Claude or Codex without confirmation, and never runs what a model suggests.
 - Cask upgrades require `--casks` or `upgrade_casks=true`.
 - `mm internal weekly` calls `mm upgrade` only when `weekly_upgrade=true`.

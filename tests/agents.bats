@@ -91,6 +91,15 @@ setup() {
     ! grep -q '^ollama $' "$MM_MOCK_LOG"
 }
 
+@test "agents fix installs the replacement, then removes the old agent" {
+    run "$MM_BIN" agents fix gemini
+    grep -q '^brew install --cask antigravity-cli$' "$MM_MOCK_LOG"
+    fake_agent "$root/Caskroom/antigravity-cli/1.0/agy" 'echo 1.0.0'
+    ln -s "$root/Caskroom/antigravity-cli/1.0/agy" "$bin/agy"
+    run "$MM_BIN" agents fix gemini
+    grep -q '^brew uninstall --formula gemini-cli$' "$MM_MOCK_LOG"
+}
+
 @test "an unsupported agent is never updated" {
     run "$MM_BIN" agents update gemini
     [ "$status" -eq 2 ]
