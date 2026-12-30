@@ -4,7 +4,7 @@
 # with its own checks. Claude and Codex may word an answer from facts mm collects.
 # Commands they suggest are printed when they are in this list. None is ever run.
 mm_ask_commands() {
-    printf '%s\n' 'mm storage' 'mm agents' 'mm agents update --all' 'mm update' \
+    printf '%s\n' 'mm storage' 'mm agents' 'mm agents update --all' 'mm cloud' 'mm update' \
         'mm upgrade' 'mm upgrade --casks' 'mm security' 'mm doctor' 'mm schedule enable daily'
 }
 
@@ -16,6 +16,7 @@ mm_remedy() {
         Formulae) printf 'Upgrade formulae with: mm upgrade' ;;
         Casks) printf 'Upgrade casks with: mm upgrade --casks' ;;
         'AI agents') printf 'See which agents need attention with: mm agents' ;;
+        'Cloud CLIs') printf 'See which cloud tools need attention with: mm cloud' ;;
         'Time Machine') printf 'Connect the backup disk or NAS, then start a backup in System Settings.' ;;
         FileVault) printf 'Turn on FileVault in System Settings > Privacy & Security.' ;;
         'Daily check') printf 'Load the schedule with: mm schedule enable daily' ;;

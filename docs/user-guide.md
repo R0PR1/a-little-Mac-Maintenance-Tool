@@ -19,6 +19,10 @@ Click it for the panel. The most serious problem comes first, and each one has a
 
 mm compares each installed agent with its latest version and warns when one is discontinued. Updates go through Homebrew, npm or the agent's own updater, whichever installed it. An agent that is running is skipped.
 
+## Cloud CLIs
+
+mm compares AWS, Azure, Google Cloud, GitHub, Terraform and other cloud tools with their latest version. When a plain update is not enough, it shows the command, and **Run…** launches it after you confirm. **Show** lists the account, tenant or profile each tool uses, and makes production stand out. mm reads these names when you ask, and never stores them or gives them to an AI.
+
 ## Ask mm
 
 Apple's on-device model finds what your question is about, and mm answers with its own checks. Nothing leaves your Mac. For written answers, choose Claude or Codex in Settings: mm then shows the exact text and asks before sending it. mm never runs a command suggested by a model.
@@ -56,6 +60,7 @@ mm schedule status
 - Local Time Machine snapshots are removed only if you turn that switch on
 - `mm` / `mm status` / `mm doctor` / `mm security` / `mm logs` / `mm version` are read-only
 - Package upgrades only via `mm upgrade` or the weekly opt-in
+- Cloud CLI updates only via `mm cloud update` or `mm cloud fix`
 - Agent updates only via `mm agents update` or their own weekly opt-in
 
 ## Config and logs

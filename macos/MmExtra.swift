@@ -27,6 +27,9 @@ struct Agent: Decodable, Identifiable {
     var package: String
     var state: String
     var replacement: String
+    var manual: String?
+    /// What to do when mm cannot update it: a command or a download page. mm 0.2 did not write it.
+    var todo: String { manual ?? "" }
 }
 
 struct Folder: Decodable {
@@ -80,6 +83,7 @@ struct Snapshot: Decodable {
     var checks: [Check]
     var homebrew: Homebrew?
     var agents: Table<Agent>?
+    var cloud: Table<Agent>?
     var storage: Table<Folder>?
     var settings: Settings
 
@@ -110,7 +114,8 @@ struct Problem: Identifiable {
     func covers(_ label: String) -> Bool {
         switch label {
         case "Formulae", "Casks": return id == "Homebrew"
-        case "AI agents": return id == label || id.hasPrefix("agent-")
+        case "AI agents": return id == label || id.hasPrefix("agents-")
+        case "Cloud CLIs": return id == label || id.hasPrefix("cloud-")
         default: return id == label
         }
     }
@@ -164,6 +169,7 @@ func displayName(_ label: String) -> String {
     case "Battery": return tr("Battery", "Batterie")
     case "macOS updates": return tr("macOS updates", "Mises à jour macOS")
     case "AI agents": return tr("AI agents", "Agents IA")
+    case "Cloud CLIs": return tr("Cloud CLIs", "CLI cloud")
     case "App caches": return tr("App caches", "Caches des apps")
     case "Tool caches": return tr("Tool caches", "Caches d'outils")
     case "Xcode tools": return tr("Xcode tools", "Outils Xcode")
@@ -232,21 +238,24 @@ extension Snapshot {
                 problem.detail = tr("Its schedule is not loaded", "Sa planification n'est pas chargée")
                 problem.button = tr("Turn on", "Activer")
                 problem.action = .enableDaily
-            case "AI agents":
-                let items = agents?.items ?? []
+            case "AI agents", "Cloud CLIs":
+                let cloudTools = check.label == "Cloud CLIs"
+                let tab: MmTab = cloudTools ? .cloud : .agents
+                let items = (cloudTools ? cloud : agents)?.items ?? []
                 for agent in items where agent.state == "unsupported" {
-                    found.append(Problem(id: "agent-\(agent.id)", serious: false,
+                    found.append(Problem(id: "\(tab.rawValue)-\(agent.id)", serious: false,
                                          title: tr("\(agent.label) is discontinued", "\(agent.label) abandonné"),
                                          detail: tr("It no longer gets updates", "Il ne reçoit plus de mises à jour"),
-                                         button: tr("Details", "Détails"), action: .tab(.agents)))
+                                         button: tr("Details", "Détails"), action: .tab(tab)))
                 }
                 let outdated = items.filter { $0.state == "outdated" }
                 if outdated.isEmpty { continue }
-                problem.title = outdated.count == 1 ? tr("1 AI agent to update", "1 agent IA à mettre à jour")
+                problem.title = cloudTools ? tr("Cloud CLIs to update: \(outdated.count)", "CLI cloud à mettre à jour : \(outdated.count)")
+                    : outdated.count == 1 ? tr("1 AI agent to update", "1 agent IA à mettre à jour")
                     : tr("\(outdated.count) AI agents to update", "\(outdated.count) agents IA à mettre à jour")
                 problem.detail = outdated.map(\.label).joined(separator: ", ")
                 problem.button = tr("See", "Voir")
-                problem.action = .tab(.agents)
+                problem.action = .tab(tab)
             case let label where label.hasSuffix(" access"):
                 let name = label.replacingOccurrences(of: " access", with: "")
                 problem.title = tr("\(name) has too much access", "\(name) a trop de droits")
@@ -268,7 +277,8 @@ final class MmStore: ObservableObject {
     @Published var snapshot: Snapshot?
     @Published var job: String?
     @Published var output = ""
-    @Published var tab: MmTab = .overview
+    @Published var tab: MmTab = .overview { didSet { accounts = nil } }
+    @Published var accounts: [Check]?
     @Published var answer: String?
     @Published var answerProblems: [Problem] = []
     @Published var asking = false
@@ -403,11 +413,29 @@ final class MmStore: ObservableObject {
         start(tr("Updating packages", "Mise à jour des paquets"), hasCasks ? ["upgrade", "--casks"] : ["upgrade"])
     }
 
-    func updateAgent(_ agent: Agent) {
+    func updateAgent(_ agent: Agent, _ command: String) {
         guard confirm(tr("Update \(agent.label)?", "Mettre à jour \(agent.label) ?"),
                       tr("If it is running, mm skips it so no work is lost.", "S'il est en cours d'utilisation, mm le laisse tel quel pour ne rien interrompre."),
                       tr("Update", "Mettre à jour")) else { return }
-        start(tr("Updating \(agent.label)", "Mise à jour de \(agent.label)"), ["agents", "update", agent.id])
+        start(tr("Updating \(agent.label)", "Mise à jour de \(agent.label)"), [command, "update", agent.id])
+    }
+
+    /// mm works out the command again before running it, so only the name is passed.
+    func fix(_ agent: Agent, _ command: String) {
+        guard confirm(tr("Run this command?", "Lancer cette commande ?"),
+                      agent.todo.replacingOccurrences(of: " && ", with: "\n"), tr("Run", "Lancer")) else { return }
+        start(agent.label, [command, "fix", agent.id])
+    }
+
+    /// Account names can reveal clients: they stay in memory, only while they are shown.
+    func showAccounts() {
+        var text = ""
+        accounts = []
+        run(["cloud", "accounts", "--json"], onChunk: { text += $0 }) { [self] _ in
+            guard accounts != nil else { return }
+            accounts = (try? JSONDecoder().decode([Check].self, from: Data(text.utf8)))
+                ?? [Check(label: tr("Error", "Erreur"), detail: text, state: "error")]
+        }
     }
 
     func perform(_ action: MmAction) {
@@ -584,6 +612,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func showWindow() {
         popover.close()
+        if window?.isVisible != true { store.accounts = nil }
         if window == nil {
             let created = NSWindow(contentViewController: NSHostingController(rootView: MainView(store: store)))
             created.title = "mm"
