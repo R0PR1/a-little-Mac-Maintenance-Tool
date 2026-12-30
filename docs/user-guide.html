@@ -3,121 +3,132 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
   <title>How mm works</title>
   <style>
+    /* Same system colours as the app, in light and dark. */
     :root {
-      --bg: #14201c;
-      --panel: #1c2c26;
-      --text: #e8efe9;
-      --muted: #9bb0a4;
-      --sage: #81b29a;
-      --amber: #f2cc8f;
-      --red: #e07a5f;
-      --line: #2f433a;
+      color-scheme: light dark;
+      --bg: #ffffff;
+      --text: rgba(0, 0, 0, 0.85);
+      --muted: rgba(0, 0, 0, 0.55);
+      --fill: rgba(0, 0, 0, 0.045);
+      --line: rgba(0, 0, 0, 0.1);
+      --green: #34c759;
+      --orange: #ff9500;
+      --red: #ff3b30;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1e1e1e;
+        --text: rgba(255, 255, 255, 0.85);
+        --muted: rgba(255, 255, 255, 0.55);
+        --fill: rgba(255, 255, 255, 0.07);
+        --line: rgba(255, 255, 255, 0.12);
+        --green: #30d158;
+        --orange: #ff9f0a;
+        --red: #ff453a;
+      }
     }
     * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font: 16px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
-      background: linear-gradient(160deg, #101a16, #1a2922 45%, #14201c);
-      color: var(--text);
-      min-height: 100vh;
+    body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.5 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; }
+    main { max-width: 640px; padding: 22px 24px 40px; }
+    h1 { font-size: 17px; line-height: 1.3; margin: 0; }
+    h2 { font-size: 13px; margin: 0 0 6px; }
+    p { margin: 0 0 8px; }
+    section { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 16px; }
+    .muted { color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; margin: 0 0 8px; }
+    th, td { text-align: left; vertical-align: baseline; padding: 5px 16px 5px 0; }
+    th { color: var(--muted); font-weight: normal; }
+    td:last-child, th:last-child { padding-right: 0; }
+    td + td { color: var(--muted); }
+    .keys td:first-child { width: 1%; white-space: nowrap; }
+    code, pre, .item { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    pre { background: var(--fill); border-radius: 6px; padding: 10px 12px; margin: 8px 0; overflow-x: auto; }
+    ul { margin: 0; padding: 0; list-style: none; }
+    li { position: relative; padding: 0 0 6px 24px; }
+    li::before {
+      content: "✓"; position: absolute; left: 0; top: 2px; width: 15px; height: 15px; border-radius: 50%;
+      background: var(--green); color: var(--bg); font: bold 10px/15px -apple-system, sans-serif; text-align: center;
     }
-    main {
-      max-width: 42rem;
-      margin: 0 auto;
-      padding: 2.5rem 1.25rem 4rem;
-    }
-    h1 { font-size: 1.85rem; margin: 0 0 0.4rem; letter-spacing: -0.02em; }
-    h2 { font-size: 1.15rem; margin: 2rem 0 0.75rem; color: var(--sage); }
-    p, li { color: var(--text); }
-    .lede { color: var(--muted); margin-top: 0; }
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 1rem 1.1rem;
-      margin: 1rem 0;
-    }
-    table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
-    th, td { text-align: left; padding: 0.45rem 0.35rem; border-bottom: 1px solid var(--line); vertical-align: top; }
-    th { color: var(--muted); font-weight: 600; }
-    code, pre {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.86rem;
-    }
-    code { background: #0e1713; padding: 0.1rem 0.35rem; border-radius: 4px; }
-    pre {
-      background: #0e1713;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 0.9rem 1rem;
-      overflow-x: auto;
-    }
-    .foot { margin-top: 2.5rem; color: var(--muted); font-size: 0.9rem; }
-    a { color: var(--amber); }
+    /* The menu bar item in its four states. */
+    .item { display: inline-block; font-weight: 600; line-height: 18px; padding: 0 5px; border-radius: 5px; }
+    .item.attention { box-shadow: inset 0 0 0 1.5px var(--orange); }
+    .item.action { background: var(--red); color: #fff; }
+    .item.running { border-radius: 0; background: linear-gradient(var(--green), var(--green)) center bottom / calc(100% - 10px) 2px no-repeat; }
   </style>
 </head>
 <body>
   <main>
     <h1>How mm works</h1>
-    <p class="lede">A tiny macOS health dashboard. Homebrew drift, disk, battery, Time Machine, security — without surprise upgrades, sudo, or deleting your files.</p>
+    <p class="muted">The state of your Mac, your AI agents and your cloud tools. No surprise upgrade, no sudo, no deleted file.</p>
 
-    <h2>The menu bar item</h2>
-    <div class="card">
-      <table>
-        <tr><td><code>mm</code></td><td>All is well</td></tr>
-        <tr><td><code>mm 2</code>, outlined</td><td>Two things to look at</td></tr>
-        <tr><td><code>mm 3</code>, filled red</td><td>Action required, for example a nearly full disk</td></tr>
-        <tr><td><code>mm</code>, underlined</td><td>A job is running</td></tr>
+    <section>
+      <h2>The menu bar item</h2>
+      <table class="keys">
+        <tr><td><span class="item">mm</span></td><td>All is well</td></tr>
+        <tr><td><span class="item attention">mm 2</span></td><td>Two things to look at</td></tr>
+        <tr><td><span class="item action">mm 3</span></td><td>Action required, for example a nearly full disk</td></tr>
+        <tr><td><span class="item running">mm</span></td><td>A job is running</td></tr>
       </table>
-    </div>
-    <p>The panel lists the most serious problem first, each with a button that leads to its fix. Right-click the item to quit.</p>
-    <p><code>mm</code> stays just left of Control Center. To place it yourself, turn off <strong>Keep mm on the right</strong> in Settings, then hold ⌘ and drag it.</p>
+      <p>Click it for the panel. The most serious problem comes first, and each one has a button that leads to its fix. Right-click to quit.</p>
+      <p>mm stays just left of Control Center. To place it yourself, turn off <strong>Keep mm on the right</strong> in Settings, then hold ⌘ and drag it.</p>
+    </section>
 
-    <h2>AI agents</h2>
-    <p>mm compares each installed agent with its latest version and warns when one is discontinued. Updates go through Homebrew, npm or the agent's own updater, whichever installed it. An agent that is running is skipped.</p>
+    <section>
+      <h2>AI agents</h2>
+      <p>mm compares each installed agent with its latest version and warns when one is discontinued. Updates go through Homebrew, npm or the agent's own updater, whichever installed it. An agent that is running is skipped.</p>
+    </section>
 
-    <h2>Cloud CLIs</h2>
-    <p>mm compares AWS, Azure, Google Cloud, GitHub, Terraform and other cloud tools with their latest version. When a plain update is not enough, it shows the command, and <strong>Run…</strong> launches it after you confirm. <strong>Show</strong> lists the account, tenant or profile each tool uses, and makes production stand out. mm reads these names when you ask, and never stores them or gives them to an AI.</p>
+    <section>
+      <h2>Cloud CLIs</h2>
+      <p>mm compares AWS, Azure, Google Cloud, GitHub, Terraform and other cloud tools with their latest version. When a plain update is not enough, it shows the command, and <strong>Run…</strong> launches it after you confirm.</p>
+      <p><strong>Show</strong> lists the account, tenant or profile each tool uses, and makes production stand out. mm reads these names when you ask, and never stores them or gives them to an AI.</p>
+    </section>
 
-    <h2>Ask mm</h2>
-    <p>Apple's on-device model finds what your question is about, and mm answers with its own checks. Nothing leaves your Mac. For written answers, choose Claude or Codex in Settings: mm then shows the exact text and asks before sending it. mm never runs a command suggested by a model.</p>
+    <section>
+      <h2>Ask mm</h2>
+      <p>Apple's on-device model finds what your question is about, and mm answers with its own checks. Nothing leaves your Mac.</p>
+      <p>For written answers, choose Claude or Codex in Settings: mm then shows the exact text and asks before sending it. mm never runs a command suggested by a model.</p>
+    </section>
 
-    <h2>Automation (launchd)</h2>
-    <p>Scheduled jobs are LaunchAgents in <code>~/Library/LaunchAgents/</code>, not cron.</p>
-    <div class="card">
+    <section>
+      <h2>Automation</h2>
       <table>
-        <tr><th>Job</th><th>Default</th><th>Behavior</th></tr>
-        <tr><td>Daily check</td><td>On · 09:15</td><td>Read-only Homebrew refresh + log</td></tr>
-        <tr><td>Weekly job</td><td>Off</td><td>Runs only if you enable it</td></tr>
-        <tr><td>Weekly package updates</td><td><strong>Off</strong></td><td>Opt-in: weekly job may run <code>mm upgrade</code></td></tr>
-        <tr><td>Weekly agent updates</td><td><strong>Off</strong></td><td>Opt-in: weekly job may run <code>mm agents update --all</code></td></tr>
+        <tr><th>Job</th><th>By default</th><th>What it does</th></tr>
+        <tr><td>Daily check</td><td>On, 09:15</td><td>Looks for updates, installs nothing</td></tr>
+        <tr><td>Weekly job</td><td>Off</td><td>Runs only if you turn it on</td></tr>
+        <tr><td>Weekly package updates</td><td>Off</td><td>Lets the weekly job run <code>mm upgrade</code></td></tr>
+        <tr><td>Weekly agent updates</td><td>Off</td><td>Lets the weekly job run <code>mm agents update --all</code></td></tr>
       </table>
-    </div>
-    <pre>mm schedule enable daily
+      <p>Change them in <strong>Settings</strong>, or in Terminal:</p>
+      <pre>mm schedule enable daily
 mm schedule enable weekly
 mm config set weekly_upgrade true
 mm schedule status</pre>
+    </section>
 
-    <h2>Safety</h2>
-    <ul>
-      <li>No implicit <code>sudo</code></li>
-      <li>No deleting user files</li>
-      <li><code>status</code>, <code>doctor</code>, <code>security</code>, <code>logs</code>, <code>version</code> stay read-only</li>
-      <li>Updates only via <code>mm upgrade</code>, <code>mm agents update</code>, <code>mm cloud update</code> or their weekly opt-ins</li>
-    </ul>
+    <section>
+      <h2>Safety</h2>
+      <ul>
+        <li>No implicit <code>sudo</code></li>
+        <li>No deleting user files</li>
+        <li><code>status</code>, <code>doctor</code>, <code>security</code>, <code>logs</code> and <code>version</code> only read</li>
+        <li>Updates only when you ask, or through a weekly job you turned on</li>
+      </ul>
+    </section>
 
-    <h2>Files</h2>
-    <div class="card">
-      <table>
+    <section>
+      <h2>Files</h2>
+      <table class="keys">
         <tr><td><code>~/.config/mm/config</code></td><td>Settings</td></tr>
         <tr><td><code>~/Library/Logs/mm/</code></td><td>Logs</td></tr>
-        <tr><td><code>~/Library/Caches/mm/last-status.json</code></td><td>Menu snapshot</td></tr>
+        <tr><td><code>~/Library/Caches/mm/</code></td><td>Results of the last checks</td></tr>
+        <tr><td><code>~/Library/LaunchAgents/</code></td><td>Schedules, named <code>io.mm.*</code></td></tr>
       </table>
-    </div>
-
-    <p class="foot">After upgrading mm, rebuild the extra: <code>mm menubar disable &amp;&amp; mm menubar enable</code></p>
+      <p class="muted">After upgrading mm, rebuild the menu bar app: <code>mm menubar disable &amp;&amp; mm menubar enable</code></p>
+    </section>
   </main>
 </body>
 </html>

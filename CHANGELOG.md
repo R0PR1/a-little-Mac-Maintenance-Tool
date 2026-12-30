@@ -7,6 +7,7 @@
 - `mm security` flags permanent AWS keys in plain text and login files that other accounts of the Mac can read
 - `mm agents fix` and `mm cloud fix` run the Homebrew or npm command that mm shows, and the menu extra has a **Run…** button next to it
 - **Cloud** page in the menu extra, with accounts hidden until you ask
+- The guide in the menu extra follows the look of the app, in light and dark
 - Fixed: one package from an untrusted Homebrew tap hid the latest version of all the others
 - Fixed: `mm agents update` started an agent that has no updater instead of saying so
 
