@@ -66,6 +66,23 @@ setup() {
     grep -q '^brew upgrade --cask claude-code@latest' "$MM_MOCK_LOG"
 }
 
+@test "Hermes counts as running through its app or its gateway" {
+    fake_agent "$bin/hermes" 'echo "Hermes Agent v1.0.0"; echo "Update available"'
+    printf '#!/usr/bin/env bash\ngrep -Eq -- "${@: -1}" "$MM_MOCK_PS"\n' > "$bin/pgrep"
+    export MM_MOCK_PS="$BATS_TEST_TMPDIR/ps"
+    local process
+    for process in '/x/Hermes.app/Contents/MacOS/Hermes' '/x/bin/python3 -m hermes_cli.main gateway run'; do
+        printf '%s\n' "$process" > "$MM_MOCK_PS"
+        run "$MM_BIN" agents update hermes
+        [ "$status" -eq 1 ]
+        [[ "$output" == *"Hermes is running, skipped"* ]]
+    done
+    ! grep -q '^hermes update' "$MM_MOCK_LOG"
+    printf '/x/.hermes/node/bin/node server.cjs\n' > "$MM_MOCK_PS"
+    run "$MM_BIN" agents update hermes
+    grep -q '^hermes update --yes' "$MM_MOCK_LOG"
+}
+
 @test "an unsupported agent is never updated" {
     run "$MM_BIN" agents update gemini
     [ "$status" -eq 2 ]

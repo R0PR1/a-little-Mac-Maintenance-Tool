@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Fixed: `mm agents update` did not notice that Hermes was running, and could update it while in use
+
 ## 0.2.0
 
 - New menu bar panel and single window, in English and French, with the item kept next to Control Center (`menubar_right`)

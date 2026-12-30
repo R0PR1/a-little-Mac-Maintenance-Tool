@@ -91,7 +91,7 @@ Uninstall a source install with `make uninstall`. Configuration (`~/.config/mm/`
 ## The dashboard
 
 ```text
-MM 0.2.0
+MM 0.2.1
 MacBook Pro · macOS 15.6 · arm64
 
 AUTOMATION
