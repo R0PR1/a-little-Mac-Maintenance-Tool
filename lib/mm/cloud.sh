@@ -337,7 +337,7 @@ mm_cloud_security_lines() {
         [[ -f "$file" ]] || continue
         seen=1
         mode="$(ls -ldL "$file")"
-        [[ "$mode" != ????r* && "$mode" != ???????r* ]] || open+=" ${file/#$HOME/~}"
+        [[ "$mode" != ????r* && "$mode" != ???????r* ]] || open+=" ~${file#"$HOME"}"
     done
     if [[ -n "$open" ]]; then
         mm_line_warn 'Cloud logins' 'readable by other accounts of this Mac'

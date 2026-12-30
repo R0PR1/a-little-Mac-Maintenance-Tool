@@ -106,6 +106,22 @@ aws_profiles() {
     [[ "$output" != *"SECRET-TOKEN"* ]]
 }
 
+@test "accounts read Google Cloud, Terraform, Docker and Stripe files" {
+    for name in gcloud docker stripe; do fake_cli "$bin/$name" 'echo 1.0.0'; done
+    mkdir -p "$HOME/.config/gcloud/configurations" "$HOME/.config/stripe" "$HOME/.terraform.d" "$HOME/.docker"
+    printf 'work' > "$HOME/.config/gcloud/active_config"
+    printf '[core]\naccount = me@contoso.test\nproject = shop-prod\n[compute]\nregion = x\n' > "$HOME/.config/gcloud/configurations/config_work"
+    printf '{"credentials":{"app.terraform.io":{"token":"SECRET-TOKEN"}}}' > "$HOME/.terraform.d/credentials.tfrc.json"
+    printf '{"currentContext":"orbstack","auths":{"https://index.docker.io/v1/":{},"https://index.docker.io/v1/access-token":{},"ghcr.io":{}}}' > "$HOME/.docker/config.json"
+    printf "color = 'on'\n[default]\ndisplay_name = 'Contoso Shop'\naccount_id = 'acct_1'\ntest_mode_api_key = 'SECRET-TOKEN'\n" > "$HOME/.config/stripe/config.toml"
+    run "$MM_BIN" cloud accounts
+    [[ "$output" == *"! Google Cloud"*"me@contoso.test · project shop-prod · PRODUCTION"* ]]
+    [[ "$output" == *"✓ Terraform"*"signed in to app.terraform.io"* ]]
+    [[ "$output" == *"✓ Docker"*"context orbstack · signed in to Docker Hub, ghcr.io"* ]]
+    [[ "$output" == *"✓ Stripe"*"Contoso Shop · acct_1"* ]]
+    [[ "$output" != *"SECRET-TOKEN"* ]]
+}
+
 @test "an active production account stands out, a non-production one does not" {
     azure_login 'Shop Non-Prod'
     aws_profiles '2026-12-01T00:00:00Z'
