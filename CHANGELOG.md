@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Fixed: `mm agents update` did not notice that Hermes was running, and could update it while in use
+
 ## 0.2.0
 
 - New menu bar panel and single window, in English and French, with the item kept next to Control Center (`menubar_right`)
@@ -23,7 +27,7 @@
 - Menu extra decodes disk JSON (`percent`/`free`) instead of requiring a missing `detail` field
 - Menu extra lists clear **Needs attention** lines (Time Machine, FileVault, Casks, …)
 - Compact security lines are recorded in the JSON snapshot
-- Homebrew tap of this repo (`Formula/mm.rb`, head-only until a git tag)
+- Homebrew tap of this repo (`Formula/mm.rb`)
 
 ## 0.1.0
 

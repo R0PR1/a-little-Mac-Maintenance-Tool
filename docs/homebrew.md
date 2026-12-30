@@ -7,7 +7,7 @@ brew tap r0pr1/mm https://github.com/R0PR1/a-little-Mac-Maintenance-Tool
 brew install r0pr1/mm/mm
 ```
 
-The formula is head-only (`Formula/mm.rb`) until a git tag exists. `brew install r0pr1/mm/mm` therefore builds from `main`.
+This installs the latest release. Add `--HEAD` to build from `main` instead.
 
 ```bash
 mm schedule enable daily
@@ -20,9 +20,9 @@ mm menubar enable
 mm menubar disable && mm menubar enable
 ```
 
-## Adding a stable bottle later
+## Publishing a release
 
-Do **not** tag from a feature branch. After this formula has merged to `main`:
+Do **not** tag from a feature branch. After the new `VERSION` and changelog have merged to `main` (replace `0.2.0` with the new version):
 
 ```bash
 git tag v0.2.0

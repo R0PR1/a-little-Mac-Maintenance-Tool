@@ -6,21 +6,18 @@
 #   brew tap r0pr1/mm https://github.com/R0PR1/a-little-Mac-Maintenance-Tool
 #   brew install r0pr1/mm/mm
 #
-# Head-only until a git tag exists. After tagging v0.2.0 on main:
-#   curl -L https://github.com/R0PR1/a-little-Mac-Maintenance-Tool/archive/refs/tags/v0.2.0.tar.gz | shasum -a 256
-# then add url/sha256 above `head`.
+# For each release, tag main first, then update url and sha256 here and in
+# packaging/homebrew/mm.rb. See docs/homebrew.md.
 
 class Mm < Formula
   desc "Tiny macOS health dashboard and safe Homebrew maintenance CLI"
   homepage "https://github.com/R0PR1/a-little-Mac-Maintenance-Tool"
+  url "https://github.com/R0PR1/a-little-Mac-Maintenance-Tool/archive/refs/tags/v0.2.1.tar.gz"
+  sha256 "d82fe0a93e33cfa6bef931309f1ef12665d953a525b722939f2967ddab754a89"
   license "MIT"
   head "https://github.com/R0PR1/a-little-Mac-Maintenance-Tool.git", branch: "main"
 
   depends_on :macos
-
-  livecheck do
-    skip "Head-only until a tagged release"
-  end
 
   def install
     libexec.install "bin", "lib", "launchd", "completions", "macos", "scripts", "docs", "skills", "VERSION"

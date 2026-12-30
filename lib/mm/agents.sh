@@ -212,8 +212,11 @@ mm_agents_status_line() {
 }
 
 mm_agent_running() {
+    local pattern="(^|/)$1( |\$)"
     mm_command_exists pgrep || return 1
-    pgrep -f "(^|/)$1( |\$)" >/dev/null 2>&1
+    # Hermes runs as a desktop app and a Python module, never as "hermes".
+    [[ "$1" != 'hermes' ]] || pattern+='|/Hermes\.app/|hermes_cli\.'
+    pgrep -f "$pattern" >/dev/null 2>&1
 }
 
 mm_agent_update_one() {

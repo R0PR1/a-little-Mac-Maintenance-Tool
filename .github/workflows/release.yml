@@ -4,22 +4,35 @@ on:
   push:
     tags:
       - 'v*'
+  # Publishes an existing tag again, for example after a failed run.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to publish, such as v0.2.0
+        required: true
 
 permissions:
   contents: write
 
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+
 jobs:
   release:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ env.TAG }}
       - name: Create archive
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          tar --exclude='.git' -czf "mac-maintenance-${VERSION}.tar.gz" .
-          shasum -a 256 "mac-maintenance-${VERSION}.tar.gz" > SHA256SUMS
+          VERSION="${TAG#v}"
+          test "$VERSION" = "$(cat VERSION)"
+          git archive --format=tar.gz -o "mac-maintenance-${VERSION}.tar.gz" HEAD
+          sha256sum "mac-maintenance-${VERSION}.tar.gz" > SHA256SUMS
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ env.TAG }}
           files: |
             mac-maintenance-*.tar.gz
             SHA256SUMS

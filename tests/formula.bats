@@ -6,11 +6,13 @@ setup() {
     mm_test_setup
 }
 
-@test "Formula/mm.rb is a head-only macOS tap formula" {
+@test "Formula/mm.rb is a macOS tap formula with a tagged release" {
     formula="$BATS_TEST_DIRNAME/../Formula/mm.rb"
     [[ -f "$formula" ]]
     grep -q 'class Mm < Formula' "$formula"
     grep -q 'head "https://github.com/R0PR1/a-little-Mac-Maintenance-Tool.git"' "$formula"
+    grep -qE 'url ".*/refs/tags/v[0-9]+\.[0-9]+\.[0-9]+\.tar\.gz"' "$formula"
+    grep -qE 'sha256 "[0-9a-f]{64}"' "$formula"
     grep -q 'depends_on :macos' "$formula"
     grep -q 'exec "#{libexec}/bin/mm"' "$formula"
     ! grep -q 'REPLACE_WITH_RELEASE_SHA256' "$formula"

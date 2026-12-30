@@ -1,11 +1,11 @@
 # mm
 
-**A tiny, reliable health and maintenance CLI for macOS.**
+**The state of your Mac and your AI agents, from the menu bar or the terminal.**
 
-`mm` is the command you run when you want an honest snapshot of a Mac — Homebrew drift, disk pressure, FileVault, Time Machine — without surprise upgrades, `sudo`, or a cleaner that deletes your files.
+`mm` is the command you run when you want an honest snapshot of a Mac — outdated AI agents, Homebrew drift, disk pressure, FileVault, Time Machine — without surprise upgrades, `sudo`, or a cleaner that deletes your files.
 
 <p align="center">
-  <img src="docs/assets/dashboard.png" alt="mm status dashboard" width="880" />
+  <img src="docs/assets/menu-extra.png" alt="The mm panel under the menu bar, with the AI agents window behind it" width="880" />
 </p>
 
 <p align="center">
@@ -20,6 +20,7 @@
 mm              # same as mm status — read-only dashboard
 mm update       # refresh Homebrew metadata, never upgrade
 mm upgrade      # explicit formula upgrades (casks opt-in)
+mm agents       # which AI coding agents are outdated
 mm menubar enable
 ```
 
@@ -33,9 +34,10 @@ Most “Mac maintenance” tools either do too much, or they hide mutations behi
 
 | Promise | What that means |
 | --- | --- |
-| **Safe by default** | `mm` never upgrades packages, never calls `sudo`, never deletes user files. |
+| **Safe by default** | `mm` never upgrades anything on its own, never calls `sudo`, never deletes user files. |
 | **Explicit upgrades** | `mm update` reports. `mm upgrade` mutates. Weekly upgrades are **off** until you opt in. |
 | **macOS-native** | `launchd`, menu extra AppKit, `pmset`, `tmutil`, `fdesetup` — not cron, not a black-box cleaner. |
+| **Private** | Results stay on your Mac. `mm ask` and `mm explain` send them only if you choose Claude or Codex, and show the exact text first. |
 | **Predictable exits** | `0` healthy · `1` attention · `2` action required · `64` usage error |
 
 ---
@@ -51,7 +53,7 @@ brew tap r0pr1/mm https://github.com/R0PR1/a-little-Mac-Maintenance-Tool
 brew install r0pr1/mm/mm
 ```
 
-The formula is **head-only** until a `v0.2.0` tag exists, so this builds from `main`. Then:
+This installs the latest release. Add `--HEAD` to build from `main` instead. Then:
 
 ```bash
 mm schedule enable daily
@@ -89,7 +91,7 @@ Uninstall a source install with `make uninstall`. Configuration (`~/.config/mm/`
 ## The dashboard
 
 ```text
-MM 0.2.0
+MM 0.2.1
 MacBook Pro · macOS 15.6 · arm64
 
 AUTOMATION
@@ -107,6 +109,10 @@ SYSTEM
 ✓ Thermal           normal
 ✓ Battery           94%
 ✓ Time Machine      2h ago
+✓ macOS updates     check on · download on · install on
+
+AI AGENTS
+! AI agents         2 outdated
 
 SECURITY
 ✓ FileVault
@@ -115,11 +121,30 @@ SECURITY
 
 ! STATUS            ATTENTION
   → mm upgrade
+  → mm agents
 ```
 
 Colors appear only when stdout is a TTY. Missing tools degrade to `unavailable` instead of crashing.
 
 Machine-readable twin: `mm status --json` (also `mm --json`) writes `~/Library/Caches/mm/last-status.json` for the menu extra.
+
+---
+
+## AI agents
+
+`mm agents` tracks Claude Code, Codex, Gemini CLI, Cursor Agent, Antigravity, Hermes and Ollama.
+
+```bash
+mm agents                  # installed and latest versions
+mm agents update codex     # through the channel that installed it
+mm agents update --all     # skips agents that are running
+mm security                # flags agents set to act without approval
+mm ask "why is my disk full?"
+```
+
+Weekly agent updates are **off** until you run `mm config set weekly_agents true` with the weekly schedule enabled.
+
+By default, `mm ask` uses Apple's on-device model only to understand the question, then answers from its own checks. It needs macOS 26, Apple Intelligence and the menu extra.
 
 ---
 
