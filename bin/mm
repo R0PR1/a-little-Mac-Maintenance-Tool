@@ -46,6 +46,8 @@ source "$LIB_DIR/launchd.sh"
 source "$LIB_DIR/self_update.sh"
 # shellcheck source=../lib/mm/agents.sh
 source "$LIB_DIR/agents.sh"
+# shellcheck source=../lib/mm/cloud.sh
+source "$LIB_DIR/cloud.sh"
 # shellcheck source=../lib/mm/storage.sh
 source "$LIB_DIR/storage.sh"
 # shellcheck source=../lib/mm/ask.sh
@@ -74,6 +76,9 @@ main() {
             ;;
         agents)
             mm_agents_command "$@"
+            ;;
+        cloud)
+            mm_cloud_command "$@"
             ;;
         storage)
             mm_storage "$@"

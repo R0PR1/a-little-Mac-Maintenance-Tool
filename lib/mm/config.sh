@@ -20,6 +20,7 @@ disk_warning=80
 disk_critical=90
 time_machine_warning_days=3
 check_agents=true
+check_cloud=true
 weekly_agents=false
 ai_provider=local
 menubar_right=true
@@ -28,7 +29,7 @@ EOF_DEFAULTS
 
 mm_config_allowed_key() {
     case "$1" in
-        daily_enabled|daily_hour|daily_minute|weekly_enabled|weekly_day|weekly_hour|weekly_minute|weekly_upgrade|upgrade_casks|cleanup|check_macos|check_battery|check_time_machine|check_thermal|disk_warning|disk_critical|time_machine_warning_days|check_agents|weekly_agents|ai_provider|menubar_right)
+        daily_enabled|daily_hour|daily_minute|weekly_enabled|weekly_day|weekly_hour|weekly_minute|weekly_upgrade|upgrade_casks|cleanup|check_macos|check_battery|check_time_machine|check_thermal|disk_warning|disk_critical|time_machine_warning_days|check_agents|check_cloud|weekly_agents|ai_provider|menubar_right)
             return 0
             ;;
         *)
@@ -44,7 +45,7 @@ mm_config_default_value() {
 
 mm_config_kind() {
     case "$1" in
-        daily_enabled|weekly_enabled|weekly_upgrade|upgrade_casks|cleanup|check_macos|check_battery|check_time_machine|check_thermal|check_agents|weekly_agents|menubar_right)
+        daily_enabled|weekly_enabled|weekly_upgrade|upgrade_casks|cleanup|check_macos|check_battery|check_time_machine|check_thermal|check_agents|check_cloud|weekly_agents|menubar_right)
             printf 'bool\n'
             ;;
         daily_hour|weekly_hour)

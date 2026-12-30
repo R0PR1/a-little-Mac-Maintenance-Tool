@@ -6,7 +6,7 @@
 
 Read-only dashboard. Exit `1` when something needs attention, `2` when a health check is critical (for example disk above `disk_critical`).
 
-Sections: automation, Homebrew, system (disk, memory, thermal, battery, Time Machine, macOS update policy), AI agents, security (FileVault, SIP, Gatekeeper).
+Sections: automation, Homebrew, system (disk, memory, thermal, battery, Time Machine, macOS update policy), AI agents, cloud CLIs, security (FileVault, SIP, Gatekeeper).
 
 `mm status --json` (also `mm --json`) prints the same snapshot as a JSON object for the menu extra and writes `~/Library/Caches/mm/last-status.json`. Exit codes are unchanged.
 
@@ -30,6 +30,22 @@ Exits `2` if any step fails. Only one mm job runs at a time; a second one is ref
 Lists Claude Code, Codex, Gemini CLI, Cursor Agent, Antigravity, Hermes and Ollama: installed version, latest version, how each was installed, whether it was discontinued, and duplicate copies in `PATH`. Read-only. The dashboard reuses the result, which the daily check refreshes.
 
 `mm agents update <name>|--all [--force]` updates through the channel that installed the agent: Homebrew, npm, or its own updater. An agent that is running is skipped unless you add `--force`. A discontinued agent is never updated.
+
+`mm agents fix <name>` runs the command shown for a discontinued agent: install its replacement or, once that is there, remove the old one.
+
+## `mm cloud`
+
+Lists the cloud CLIs you have, then the account each one uses. `mm cloud versions` and `mm cloud accounts` print one part only. The dashboard reuses the versions, which the daily check refreshes.
+
+`mm cloud update <name>|--all [--force]` works like `mm agents update`. When an update needs an administrator password or a move to another package, `mm` prints what to do and runs nothing. `mm cloud fix <name>` then runs the printed command. It only accepts `brew` and `npm` steps, works them out again first, stops at the first failure and says how to finish. A download is left to you. A CLI that comes with an app, such as Docker with OrbStack, is updated with that app.
+
+`mm cloud accounts` reads the local files of AWS, Azure, Google Cloud, GitHub, Terraform, kubectl, Docker and Stripe:
+
+- It shows what is recorded on the Mac. A session revoked by the service still appears, unless you add `--check`, which asks AWS, Azure, Google Cloud, GitHub and Kubernetes. Exit code 1 means that one of them did not confirm.
+- In a terminal it follows variables such as `AWS_PROFILE`. The menu extra cannot see them.
+- An active account whose name contains `prod` or `production` is marked `PRODUCTION`. An account ID alone does not reveal it.
+- Names are only printed. They are not in the cache, the logs, `mm status --json` or what `mm ask` sends.
+- `--json` prints the same lines for scripts.
 
 ## `mm storage`
 

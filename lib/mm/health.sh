@@ -292,6 +292,7 @@ mm_status() {
         return
     fi
 
+    local agents_todo=0 cloud_todo=0
     MM_EXIT_STATE=0
     mm_config_ensure
     mm_host_header
@@ -314,8 +315,15 @@ mm_status() {
 
     if [[ "$(mm_config_get check_agents)" == 'true' ]]; then
         mm_section 'AI AGENTS'
-        mm_agents_status_line
+        mm_tools_status_line agents 'AI agents'
+        agents_todo="$MM_TOOLS_TODO"
         mm_agents_security_lines risky
+    fi
+
+    if [[ "$(mm_config_get check_cloud)" == 'true' ]]; then
+        MM_TOOLS_TODO=0
+        mm_cloud_status
+        cloud_todo="$MM_TOOLS_TODO"
     fi
 
     mm_section 'SECURITY'
@@ -331,8 +339,11 @@ mm_status() {
             if [[ -n "$MM_BREW_FORMULAE" ]]; then
                 mm_hint 'mm upgrade'
             fi
-            if [[ "$MM_AGENTS_TODO" -gt 0 ]]; then
+            if [[ "$agents_todo" -gt 0 ]]; then
                 mm_hint 'mm agents'
+            fi
+            if [[ "$cloud_todo" -gt 0 ]]; then
+                mm_hint 'mm cloud'
             fi
             if [[ "$(mm_config_get daily_enabled)" == 'true' ]] && ! mm_launchd_is_loaded daily; then
                 mm_hint 'mm schedule enable daily'
@@ -447,6 +458,10 @@ mm_internal_check() {
     fi
     if [[ "$(mm_config_get check_agents)" == 'true' ]]; then
         mm_agents_show || true
+    fi
+    if [[ "$(mm_config_get check_cloud)" == 'true' ]]; then
+        # Versions only: this output goes to a log file.
+        mm_cloud_command versions || true
     fi
     mm_check_remote_version || true
     return "$rc"

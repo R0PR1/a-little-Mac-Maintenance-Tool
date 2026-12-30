@@ -12,6 +12,7 @@ MM_EXIT_STATE=0
 MM_RUN_LOCK="$MM_CACHE_DIR/run.lock"
 MM_STATUS_CACHE="$MM_CACHE_DIR/last-status.json"
 MM_AGENTS_CACHE="$MM_CACHE_DIR/agents"
+MM_CLOUD_CACHE="$MM_CACHE_DIR/cloud"
 MM_STORAGE_CACHE="$MM_CACHE_DIR/storage"
 MM_RECORD=0
 # Snapshot fields are filled during `mm status --json` and read in json.sh.
@@ -29,7 +30,7 @@ MM_SNAP_MACOS=''
 MM_SNAP_ARCH=''
 export MM_PROJECT_DIR MM_VERSION_FILE MM_CONFIG_DIR MM_CONFIG_FILE
 export MM_CACHE_DIR MM_VERSION_CACHE MM_LOG_DIR MM_LAUNCH_AGENTS_DIR MM_EXIT_STATE
-export MM_RUN_LOCK MM_STATUS_CACHE MM_AGENTS_CACHE MM_STORAGE_CACHE MM_RECORD
+export MM_RUN_LOCK MM_STATUS_CACHE MM_AGENTS_CACHE MM_CLOUD_CACHE MM_STORAGE_CACHE MM_RECORD
 export MM_SNAP_LINES MM_SNAP_HINTS MM_SNAP_VERSION MM_SNAP_MODEL MM_SNAP_MACOS MM_SNAP_ARCH
 
 mm_command_exists() {
@@ -290,6 +291,7 @@ Commands:
   update        Update Homebrew metadata and list outdated packages
   upgrade       Upgrade Homebrew formulae explicitly
   agents        Check AI coding agents (agents update <name>|--all)
+  cloud         Check cloud CLIs and the accounts they use
   storage       Measure what AI agents and dev tools use on disk
   explain       Explain the current status in plain language
   ask           Ask a question about this Mac's status
