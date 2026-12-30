@@ -69,6 +69,20 @@ setup() {
     [[ "$output" == *"daily_enabled=true"* ]]
 }
 
+@test "language is chosen by the user and reaches the menu extra and AI answers" {
+    [ "$("$MM_BIN" config get language)" = 'system' ]
+    run "$MM_BIN" config set language de
+    [ "$status" -eq 2 ]
+    "$MM_BIN" config set language fr
+    run "$MM_BIN" status --json
+    [[ "$output" == *'"language":"fr"'* ]]
+    run "$MM_BIN" ask --with claude --preview 'why?'
+    [[ "$output" == *"Answer in French."* ]]
+    "$MM_BIN" config set language en
+    run "$MM_BIN" ask --with claude --preview 'why?'
+    [[ "$output" == *"Answer in English."* ]]
+}
+
 @test "ai_provider only accepts known providers" {
     run "$MM_BIN" config set ai_provider codex
     [ "$status" -eq 0 ]

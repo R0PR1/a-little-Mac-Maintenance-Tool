@@ -32,5 +32,6 @@ Permissions: `600`.
 | `weekly_agents` | bool | `false` | Weekly job may run `mm agents update --all` |
 | `ai_provider` | `local`, `claude`, `codex` | `local` | Who answers `mm ask` and `mm explain` |
 | `menubar_right` | bool | `true` | Put the menu extra next to Control Center |
+| `language` | `system`, `en`, `fr` | `system` | Language of the menu extra, its guide and AI answers. `system` follows macOS. The terminal output stays in English |
 
 Booleans must be exactly `true` or `false`.

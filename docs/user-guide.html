@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Both languages are here. #fr or #en picks one; without it, the browser's language does. -->
 <html lang="en">
 <head>
   <meta charset="utf-8" />
@@ -44,6 +45,7 @@
     td:last-child, th:last-child { padding-right: 0; }
     td + td { color: var(--muted); }
     .keys td:first-child { width: 1%; white-space: nowrap; }
+    td code { white-space: nowrap; }
     code, pre, .item { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
     pre { background: var(--fill); border-radius: 6px; padding: 10px 12px; margin: 8px 0; overflow-x: auto; }
     ul { margin: 0; padding: 0; list-style: none; }
@@ -57,10 +59,19 @@
     .item.attention { box-shadow: inset 0 0 0 1.5px var(--orange); }
     .item.action { background: var(--red); color: #fff; }
     .item.running { border-radius: 0; background: linear-gradient(var(--green), var(--green)) center bottom / calc(100% - 10px) 2px no-repeat; }
+    :root:lang(en) main:lang(fr), :root:lang(fr) main:lang(en) { display: none; }
   </style>
+  <script>
+    function pick() {
+      const wanted = location.hash.slice(1) || navigator.language || "";
+      document.documentElement.lang = wanted.startsWith("fr") ? "fr" : "en";
+    }
+    addEventListener("hashchange", pick);
+    pick();
+  </script>
 </head>
 <body>
-  <main>
+  <main lang="en">
     <h1>How mm works</h1>
     <p class="muted">The state of your Mac, your AI agents and your cloud tools. No surprise upgrade, no sudo, no deleted file.</p>
 
@@ -74,6 +85,11 @@
       </table>
       <p>Click it for the panel. The most serious problem comes first, and each one has a button that leads to its fix. Right-click to quit.</p>
       <p>mm stays just left of Control Center. To place it yourself, turn off <strong>Keep mm on the right</strong> in Settings, then hold ⌘ and drag it.</p>
+    </section>
+
+    <section>
+      <h2>Language</h2>
+      <p>mm follows the language of macOS. To pick English or French, open <strong>Settings</strong>, then <strong>Language</strong>.</p>
     </section>
 
     <section>
@@ -135,6 +151,89 @@ mm schedule status</pre>
         <tr><td><code>~/Library/LaunchAgents/</code></td><td>Schedules, named <code>io.mm.*</code></td></tr>
       </table>
       <p class="muted">After upgrading mm, rebuild the menu bar app: <code>mm menubar disable &amp;&amp; mm menubar enable</code></p>
+    </section>
+  </main>
+
+  <main lang="fr">
+    <h1>Comment fonctionne mm</h1>
+    <p class="muted">L'état de ton Mac, de tes agents IA et de tes outils cloud. Pas de mise à jour surprise, pas de sudo, aucun fichier supprimé.</p>
+
+    <section>
+      <h2>L'icône dans la barre des menus</h2>
+      <table class="keys">
+        <tr><td><span class="item">mm</span></td><td>Tout va bien</td></tr>
+        <tr><td><span class="item attention">mm 2</span></td><td>Deux points à surveiller</td></tr>
+        <tr><td><span class="item action">mm 3</span></td><td>Action nécessaire, par exemple un disque presque plein</td></tr>
+        <tr><td><span class="item running">mm</span></td><td>Une tâche est en cours</td></tr>
+      </table>
+      <p>Clique dessus pour ouvrir le panneau. Le problème le plus grave vient en premier, et chacun a un bouton qui mène à sa solution. Clic droit pour quitter.</p>
+      <p>mm reste juste à gauche du Centre de contrôle. Pour le placer toi-même, désactive <strong>Garder mm à droite</strong> dans les Réglages, puis fais-le glisser en maintenant ⌘.</p>
+    </section>
+
+    <section>
+      <h2>Langue</h2>
+      <p>mm suit la langue de macOS. Pour choisir l'anglais ou le français, ouvre <strong>Réglages</strong>, puis <strong>Langue</strong>.</p>
+    </section>
+
+    <section>
+      <h2>Agents IA</h2>
+      <p>mm compare chaque agent installé à sa dernière version et te prévient quand l'un d'eux est abandonné. Les mises à jour passent par Homebrew, npm ou l'outil de l'agent, selon la façon dont il a été installé. Un agent en cours d'utilisation est laissé tel quel.</p>
+    </section>
+
+    <section>
+      <h2>CLI cloud</h2>
+      <p>mm compare AWS, Azure, Google Cloud, GitHub, Terraform et d'autres outils cloud à leur dernière version. Quand une simple mise à jour ne suffit pas, il affiche la commande, et <strong>Lancer…</strong> l'exécute après ta confirmation.</p>
+      <p><strong>Afficher</strong> donne le compte, le tenant ou le profil utilisé par chaque outil, et signale la production. mm lit ces noms à ta demande, ne les enregistre pas et ne les transmet à aucune IA.</p>
+    </section>
+
+    <section>
+      <h2>Poser une question</h2>
+      <p>Le modèle d'Apple, sur ton Mac, repère le sujet de ta question, et mm répond avec ses propres contrôles. Rien ne quitte ton Mac.</p>
+      <p>Pour des réponses rédigées, choisis Claude ou Codex dans les Réglages : mm te montre alors le texte exact et demande ton accord avant de l'envoyer. mm ne lance jamais une commande proposée par un modèle.</p>
+    </section>
+
+    <section>
+      <h2>Automatisation</h2>
+      <table>
+        <tr><th>Tâche</th><th>Par défaut</th><th>Ce qu'elle fait</th></tr>
+        <tr><td>Contrôle quotidien</td><td>Activé, 09:15</td><td>Cherche les mises à jour, n'installe rien</td></tr>
+        <tr><td>Tâche hebdomadaire</td><td>Désactivée</td><td>Ne tourne que si tu l'actives</td></tr>
+        <tr><td>Paquets chaque semaine</td><td>Désactivé</td><td>Autorise la tâche à lancer <code>mm upgrade</code></td></tr>
+        <tr><td>Agents IA chaque semaine</td><td>Désactivé</td><td>Autorise la tâche à lancer <code>mm agents update --all</code></td></tr>
+      </table>
+      <p>Tu peux les changer dans les <strong>Réglages</strong>, ou dans le Terminal :</p>
+      <pre>mm schedule enable daily
+mm schedule enable weekly
+mm config set weekly_upgrade true
+mm schedule status</pre>
+    </section>
+
+    <section>
+      <h2>Instantanés locaux Time Machine</h2>
+      <p>Dans les <strong>Réglages</strong>, une option permet à mm de les supprimer quand il reste moins de 100 Go libres. Elle est désactivée par défaut, et mm ne vérifie que lorsqu'il est ouvert.</p>
+      <p>L'activer peut supprimer aussitôt <strong>tous les points de restauration locaux</strong> du disque de démarrage. Tes sauvegardes externes ne sont pas touchées. Les Réglages affichent le dernier résultat.</p>
+    </section>
+
+    <section>
+      <h2>Sécurité</h2>
+      <ul>
+        <li>Jamais de <code>sudo</code> implicite</li>
+        <li>Aucune suppression de tes fichiers</li>
+        <li>Les instantanés locaux Time Machine ne sont supprimés que si tu actives cette option</li>
+        <li><code>status</code>, <code>doctor</code>, <code>security</code>, <code>logs</code> et <code>version</code> ne font que lire</li>
+        <li>Des mises à jour seulement à ta demande, ou par une tâche hebdomadaire que tu as activée</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Fichiers</h2>
+      <table class="keys">
+        <tr><td><code>~/.config/mm/config</code></td><td>Réglages</td></tr>
+        <tr><td><code>~/Library/Logs/mm/</code></td><td>Journaux</td></tr>
+        <tr><td><code>~/Library/Caches/mm/</code></td><td>Résultats des derniers contrôles</td></tr>
+        <tr><td><code>~/Library/LaunchAgents/</code></td><td>Planifications, nommées <code>io.mm.*</code></td></tr>
+      </table>
+      <p class="muted">Après une mise à jour de mm, recompile l'app du menu : <code>mm menubar disable &amp;&amp; mm menubar enable</code></p>
     </section>
   </main>
 </body>

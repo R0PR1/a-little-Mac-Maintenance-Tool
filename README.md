@@ -181,7 +181,7 @@ Accounts come from the files the CLIs keep on your Mac. Those names can reveal y
 
 ## Menu extra (macOS)
 
-`mm` sits next to Control Center and shows how many things need attention: filled red for action required, outlined orange for attention, plain when all is well, underlined while a job runs. The panel lists the most serious problem first, each with its own button. English and French.
+`mm` sits next to Control Center and shows how many things need attention: filled red for action required, outlined orange for attention, plain when all is well, underlined while a job runs. The panel lists the most serious problem first, each with its own button. In English or French: it follows macOS, or the language you pick in **Settings**.
 
 ```bash
 mm menubar enable
@@ -273,6 +273,7 @@ check_cloud=true
 weekly_agents=false
 ai_provider=local
 menubar_right=true
+language=system
 ```
 
 ```bash

@@ -4,7 +4,20 @@ import SwiftUI
 
 // MARK: - Language
 
-private let french = Locale.preferredLanguages.first?.hasPrefix("fr") ?? false
+/// The language chosen in Settings, or the one of macOS.
+private(set) var french = false
+private(set) var locale = Locale.current
+
+func setLanguage(_ choice: String?) {
+    switch choice {
+    case "en", "fr":
+        french = choice == "fr"
+        locale = Locale(identifier: french ? "fr_FR" : "en_US")
+    default:
+        french = Locale.preferredLanguages.first?.hasPrefix("fr") ?? false
+        locale = .current
+    }
+}
 
 func tr(_ english: String, _ frenchText: String) -> String {
     french ? frenchText : english
@@ -62,6 +75,8 @@ struct Settings: Decodable {
     var weeklyAgents: Bool
     var menubarRight: Bool
     var aiProvider: String
+    /// mm 0.2 did not write it.
+    var language: String?
     var dailyHour: Int
     var dailyMinute: Int
     var weeklyDay: Int
@@ -141,8 +156,14 @@ func age(since epoch: Int) -> String {
     }
 }
 
+func weekday(_ index: Int) -> String {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.locale = locale
+    return calendar.weekdaySymbols[min(6, max(0, index))]
+}
+
 func size(_ bytes: Int64) -> String {
-    ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+    bytes.formatted(.byteCount(style: .file).locale(locale))
 }
 
 struct DiskSpace {
@@ -274,7 +295,7 @@ extension Snapshot {
 // MARK: - Store: runs mm, publishes the result
 
 final class MmStore: ObservableObject {
-    @Published var snapshot: Snapshot?
+    @Published var snapshot: Snapshot? { didSet { setLanguage(snapshot?.settings.language) } }
     @Published var job: String?
     @Published var output = ""
     @Published var tab: MmTab = .overview { didSet { accounts = nil } }
@@ -644,6 +665,7 @@ enum MmExtraMain {
 
     static func main() {
         let arguments = CommandLine.arguments
+        setLanguage(nil)
         if arguments.count == 2, arguments[1] == "--ask" {
             Task { exit(await MmAsk.run()) }
             dispatchMain()

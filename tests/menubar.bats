@@ -117,6 +117,14 @@ setup() {
     [ "$(grep -c "<string>$MM_TEST_VERSION</string>" "$plist")" -eq 2 ]
 }
 
+@test "the guide has the same sections in English and French" {
+    guide="$BATS_TEST_DIRNAME/../docs/user-guide.html"
+    english="$(sed -n '/<main lang="en">/,/<\/main>/p' "$guide" | grep -Ec '<(h2|tr|li|p)[ >]')"
+    french="$(sed -n '/<main lang="fr">/,/<\/main>/p' "$guide" | grep -Ec '<(h2|tr|li|p)[ >]')"
+    [ "$english" -gt 20 ]
+    [ "$english" -eq "$french" ]
+}
+
 @test "local snapshot cleanup uses simulated disk readings and tmutil" {
     [[ "$(uname -s)" == 'Darwin' ]] || skip 'macOS only'
     swiftc -parse-as-library "$BATS_TEST_DIRNAME/../macos/LocalSnapshots.swift" \
